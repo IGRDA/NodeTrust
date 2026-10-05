@@ -315,7 +315,7 @@ jobs:
           test "$exit_code" -eq 0
 
       - name: Publish unit capability results and coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: merge-gate-results
           path: |
@@ -432,7 +432,7 @@ jobs:
           test "$exit_code" -eq 0
 
       - name: Publish PostgreSQL capability result
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: postgres-capability-result
           path: capability-results/INV-068.json
