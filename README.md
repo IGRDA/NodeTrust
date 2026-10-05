@@ -7,6 +7,25 @@ before accepting it. PostgreSQL retains accepted facts and evidence; Neo4j is a 
 A new installation starts with an empty database. Setup does not populate example companies,
 run research, call paid models, or execute the historical population script.
 
+## Two-minute walkthrough
+
+[![Watch the NodeTrust product walkthrough](docs/media/nodetrust-walkthrough.jpg)](docs/media/nodetrust-walkthrough.mp4)
+
+[Watch the video](docs/media/nodetrust-walkthrough.mp4) · 1:56 · 1080p · 5 MB ·
+[Caption transcript](docs/media/nodetrust-walkthrough.vtt)
+
+- **0:03** Discover Repsol’s leadership and transactions; filter and save the graph.
+- **0:20** Inspect relationship dates and temporal controls, then export a graph image.
+- **0:34** Query Bloomberg entities with SQL and summarize graph relationships with Cypher.
+- **0:53** Configure research and review findings with quotations and source links.
+- **1:15** Follow Company Brain’s delegated tasks, deliverables and open questions.
+- **1:38** Review evaluation coverage.
+
+Recorded from the actual local app using retained public-source company examples. Research and
+Company Brain results are saved runs from September 2026; the worker was offline during recording.
+No new research was submitted and no accepted facts were changed. Captions are included on screen;
+the video has no audio. These historical examples illustrate workflows, not current compliance findings.
+
 ## Project status and review
 
 NodeTrust is an experimental, self-hosted workbench. It supports source inspection,
