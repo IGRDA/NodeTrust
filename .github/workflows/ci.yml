@@ -26,7 +26,7 @@ jobs:
   merge-gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -346,7 +346,7 @@ jobs:
       NODETRUST_COMMITTER_DATABASE_PASSWORD: ops003_ci_committer_ephemeral_only
       NODETRUST_PROJECTOR_DATABASE_PASSWORD: ops003_ci_projector_ephemeral_only
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v5
         with:
@@ -442,7 +442,7 @@ jobs:
     needs: [merge-gate, postgres-permission-gate]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
