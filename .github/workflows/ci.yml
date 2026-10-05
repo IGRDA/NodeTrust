@@ -447,13 +447,13 @@ jobs:
           fetch-depth: 0
 
       - name: Download unit capability results and coverage
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: merge-gate-results
           path: .
 
       - name: Download PostgreSQL capability result
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: postgres-capability-result
           path: capability-results
