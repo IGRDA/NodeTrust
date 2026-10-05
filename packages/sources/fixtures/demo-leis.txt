@@ -1,0 +1,19 @@
+# Curated public GLEIF demo corpus, selected on 2026-09-10.
+#
+# It intentionally favors recognisable companies over a large arbitrary register sample.
+# Bloomberg Finance -> Bloomberg L.P. -> Bloomberg Inc. is the retained ownership-chain demo.
+5493001KJTIIGC8Y1R12
+549300B56MD0ZC402L06
+549300RMUDWPHCUQNE66
+
+# Familiar independent companies make search useful without claiming relationships GLEIF does not publish.
+HWUPKR0MPOU8FGXBT394
+INR2EJN1ERAN0W5ZP974
+ZXTILKJKG63JELOEG630
+5493006MHB84DD0ZWV18
+54930043XZGB27CTOV49
+549300S4KLFTLO7GSQ80
+
+# The actual registered OpenAI operating entities (not similarly-named financial products).
+984500C7AD3A48B9FP18
+9845004F11A8N695DD79

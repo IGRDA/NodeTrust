@@ -1,0 +1,75 @@
+[importlinter]
+root_packages =
+    nodetrust_api
+    nodetrust_cli
+    nodetrust_worker
+    nodetrust_adjudication
+    nodetrust_contracts
+    nodetrust_contracts_codegen
+    nodetrust_domain
+    nodetrust_evals
+    nodetrust_graph_projection
+    nodetrust_maintainer
+    nodetrust_models
+    nodetrust_observability
+    nodetrust_orchestration
+    nodetrust_resolution
+    nodetrust_simulation
+    nodetrust_sources
+    nodetrust_storage
+
+[importlinter:contract:inv063-role-independence]
+name = INV-063 worker roles communicate through the ledger only
+type = independence
+modules =
+    nodetrust_worker.committer
+    nodetrust_worker.planner
+    nodetrust_worker.producer
+    nodetrust_worker.projector
+unmatched_ignore_imports_alerting = error
+
+[importlinter:contract:inv067-domain-isolation]
+name = INV-067 domain imports no first-party package
+type = forbidden
+source_modules =
+    nodetrust_domain
+forbidden_modules =
+    nodetrust_api
+    nodetrust_cli
+    nodetrust_worker
+    nodetrust_adjudication
+    nodetrust_contracts
+    nodetrust_contracts_codegen
+    nodetrust_evals
+    nodetrust_graph_projection
+    nodetrust_maintainer
+    nodetrust_models
+    nodetrust_observability
+    nodetrust_orchestration
+    nodetrust_resolution
+    nodetrust_simulation
+    nodetrust_sources
+    nodetrust_storage
+allow_indirect_imports = false
+unmatched_ignore_imports_alerting = error
+
+[importlinter:contract:inv067-adjudication-sources]
+name = INV-067 adjudication cannot import sources
+type = forbidden
+source_modules =
+    nodetrust_adjudication
+forbidden_modules =
+    nodetrust_sources
+allow_indirect_imports = false
+unmatched_ignore_imports_alerting = error
+
+[importlinter:contract:inv067-closed-layer-graph]
+name = INV-067 closed first-party layer graph
+type = layers
+layers =
+    nodetrust_api | nodetrust_cli | nodetrust_worker
+    nodetrust_adjudication | nodetrust_evals | nodetrust_graph_projection | nodetrust_maintainer | nodetrust_models | nodetrust_observability | nodetrust_resolution | nodetrust_simulation | nodetrust_sources | nodetrust_storage
+    nodetrust_orchestration
+    nodetrust_contracts | nodetrust_contracts_codegen
+    nodetrust_domain
+unmatched_ignore_imports_alerting = error

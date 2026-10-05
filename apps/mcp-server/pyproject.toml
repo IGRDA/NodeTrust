@@ -1,0 +1,9 @@
+[project]
+name = "nodetrust-mcp-server"
+version = "0.1.0"
+description = "NodeTrust read-only MCP server"
+requires-python = "==3.12.13"
+dependencies = []
+
+[project.scripts]
+nodetrust-mcp = "nodetrust_mcp_server.main:main"

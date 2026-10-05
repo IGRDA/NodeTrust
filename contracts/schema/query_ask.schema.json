@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/query_ask.schema.json",
+  "title": "QueryAsk",
+  "description": "CTR-021. Closed ASK boundary for fact-grounded answers or explicit abstention.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-request": "ASK_REQUEST",
+  "x-result": "ASK_RESULT",
+  "x-abstain": "abstain",
+  "properties": {
+    "document_type": {"enum": ["ASK_REQUEST", "ASK_RESULT"]},
+    "schema_version": {"const": "1.0.0"},
+    "question": {"type": "string", "minLength": 1},
+    "as_of": {"type": "string", "format": "date-time"},
+    "scope": {"type": "array", "items": {"type": "string"}},
+    "outcome": {"enum": ["answered", "abstain"]},
+    "assertions": {"type": "array", "items": {"$ref": "#/$defs/assertion"}},
+    "citations": {"type": "array", "items": {"$ref": "https://nodetrust.local/schema/citation_chain.schema.json"}},
+    "abstention_reason": {"type": ["string", "null"]},
+    "missing_knowledge": {"type": "array", "items": {"type": "string"}},
+    "follow_up": {"type": "array", "items": {"type": "string"}}
+  },
+  "oneOf": [{"$ref": "#/$defs/request"}, {"$ref": "#/$defs/result"}],
+  "$defs": {
+    "request": {
+      "type": "object", "additionalProperties": false,
+      "required": ["document_type", "schema_version", "question", "as_of", "scope"],
+      "properties": {
+        "document_type": {"const": "ASK_REQUEST"}, "schema_version": {"const": "1.0.0"},
+        "question": {"type": "string", "minLength": 1}, "as_of": {"type": "string", "format": "date-time"},
+        "scope": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "result": {
+      "type": "object", "additionalProperties": false,
+      "required": ["document_type", "schema_version", "outcome", "assertions", "abstention_reason", "missing_knowledge", "follow_up"],
+      "properties": {
+        "document_type": {"const": "ASK_RESULT"}, "schema_version": {"const": "1.0.0"},
+        "outcome": {"enum": ["answered", "abstain"]}, "assertions": {"type": "array", "items": {"$ref": "#/$defs/assertion"}},
+        "citations": {"type": "array", "items": {"$ref": "https://nodetrust.local/schema/citation_chain.schema.json"}},
+        "abstention_reason": {"type": ["string", "null"]}, "missing_knowledge": {"type": "array", "items": {"type": "string"}},
+        "follow_up": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "assertion": {
+      "type": "object", "additionalProperties": false,
+      "required": ["text", "fact_ids", "evidence_ids", "citations"],
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "fact_ids": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "evidence_ids": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "citations": {"type": "array", "minItems": 1, "items": {"$ref": "https://nodetrust.local/schema/citation_chain.schema.json"}}
+      }
+    }
+  }
+}

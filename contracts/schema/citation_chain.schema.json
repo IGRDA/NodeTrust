@@ -1,0 +1,580 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/citation_chain.schema.json",
+  "title": "CitationChain",
+  "description": "Closed query projection connecting a rendered accepted assertion to its retained evidence and completed producing run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "citation_chain_id",
+    "chain_digest",
+    "as_of",
+    "belief_as_of",
+    "assertion",
+    "fact",
+    "decision",
+    "claim",
+    "evidence_spans",
+    "document_versions",
+    "sources",
+    "run"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "citation_chain_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "chain_digest": {
+      "$ref": "#/$defs/hex_digest"
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "belief_as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "assertion": {
+      "$ref": "#/$defs/assertion"
+    },
+    "fact": {
+      "$ref": "#/$defs/fact"
+    },
+    "decision": {
+      "$ref": "#/$defs/decision"
+    },
+    "claim": {
+      "$ref": "#/$defs/claim"
+    },
+    "evidence_spans": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/evidence_span"
+      }
+    },
+    "document_versions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/document_version"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "run": {
+      "$ref": "#/$defs/run"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36
+    },
+    "hex_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sha256_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "nonblank": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "positive_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "evidence_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/uuid"
+      }
+    },
+    "assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assertion_id",
+        "text",
+        "rendering",
+        "fact_id",
+        "fact_version_no"
+      ],
+      "properties": {
+        "assertion_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "text": {
+          "$ref": "#/$defs/nonblank",
+          "maxLength": 16384
+        },
+        "rendering": {
+          "$ref": "#/$defs/nonblank",
+          "maxLength": 256
+        },
+        "fact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "fact_version_no": {
+          "$ref": "#/$defs/positive_version"
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "version_no",
+        "decision_id",
+        "run_id",
+        "valid_from",
+        "valid_to",
+        "date_unknown_reason",
+        "recorded_from",
+        "recorded_to",
+        "evidence_ids"
+      ],
+      "properties": {
+        "fact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "version_no": {
+          "$ref": "#/$defs/positive_version"
+        },
+        "decision_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "run_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "valid_from": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid_to": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date_unknown_reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/nonblank",
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded_from": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "recorded_to": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/evidence_ids"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "valid_from": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "valid_from"
+            ]
+          },
+          "then": {
+            "properties": {
+              "date_unknown_reason": {
+                "$ref": "#/$defs/nonblank",
+                "maxLength": 1024
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "date_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision_id",
+        "fact_id",
+        "fact_version_no",
+        "claim_id",
+        "run_id",
+        "decided_at",
+        "disposition"
+      ],
+      "properties": {
+        "decision_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "fact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "fact_version_no": {
+          "$ref": "#/$defs/positive_version"
+        },
+        "claim_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "run_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "decided_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "disposition": {
+          "const": "accept"
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "run_id",
+        "semantic_digest",
+        "evidence_ids"
+      ],
+      "properties": {
+        "claim_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "run_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "semantic_digest": {
+          "$ref": "#/$defs/hex_digest"
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/evidence_ids"
+        }
+      }
+    },
+    "evidence_span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "document_version_id",
+        "start_offset",
+        "end_offset",
+        "offset_coordinate_system",
+        "offset_interval",
+        "quoted_text",
+        "content_trust",
+        "verdict"
+      ],
+      "properties": {
+        "evidence_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "document_version_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "start_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 67108864
+        },
+        "end_offset": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "offset_coordinate_system": {
+          "const": "unicode_code_point"
+        },
+        "offset_interval": {
+          "const": "half_open"
+        },
+        "quoted_text": {
+          "$ref": "#/$defs/nonblank",
+          "maxLength": 16384
+        },
+        "content_trust": {
+          "const": "untrusted_source_text"
+        },
+        "verdict": {
+          "const": "entailed"
+        }
+      }
+    },
+    "document_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_version_id",
+        "source_id",
+        "content_digest",
+        "blob_ref",
+        "published_at",
+        "published_at_unknown_reason",
+        "fetched_at"
+      ],
+      "properties": {
+        "document_version_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "source_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "content_digest": {
+          "$ref": "#/$defs/sha256_digest"
+        },
+        "blob_ref": {
+          "type": "string",
+          "pattern": "^blob:sha256:[0-9a-f]{64}$"
+        },
+        "published_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "published_at_unknown_reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/nonblank",
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fetched_at": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "published_at": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "published_at"
+            ]
+          },
+          "then": {
+            "properties": {
+              "published_at_unknown_reason": {
+                "$ref": "#/$defs/nonblank",
+                "maxLength": 1024
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "published_at_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "source_key",
+        "source_version",
+        "name",
+        "producer_use"
+      ],
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "source_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^(?!opensanctions$)(?!open-sanctions$)[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "source_version": {
+          "$ref": "#/$defs/positive_version"
+        },
+        "name": {
+          "$ref": "#/$defs/nonblank",
+          "maxLength": 512
+        },
+        "producer_use": {
+          "const": "evidence"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "config_hash",
+        "run_envelope_digest",
+        "world_clock_as_of",
+        "state"
+      ],
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "config_hash": {
+          "$ref": "#/$defs/hex_digest"
+        },
+        "run_envelope_digest": {
+          "$ref": "#/$defs/sha256_digest"
+        },
+        "world_clock_as_of": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "state": {
+          "const": "completed"
+        }
+      }
+    }
+  },
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "complete-citation-closure",
+      "enforced_by": "accepted-knowledge-query",
+      "operation": "exact-referential-closure",
+      "path": [
+        "assertion.fact",
+        "fact.decision",
+        "decision.claim",
+        "claim.evidence_spans",
+        "evidence_spans.document_versions",
+        "document_versions.sources",
+        "fact|decision|claim.run"
+      ],
+      "reject_orphans": true,
+      "reject_missing": true
+    },
+    {
+      "id": "accepted-evidence-path",
+      "enforced_by": "accepted-knowledge-query",
+      "operation": "require-accepted-entailed-recoverable-path",
+      "decision_disposition": "/decision/disposition",
+      "required_disposition": "accept",
+      "fact_evidence_ids": "/fact/evidence_ids",
+      "entailment": "/evidence_spans/*/verdict",
+      "required_entailment": "entailed",
+      "source_use": "/sources/*/producer_use",
+      "required_source_use": "evidence",
+      "run_state": "/run/state",
+      "required_run_state": "completed"
+    },
+    {
+      "id": "exact-evidence-slice",
+      "enforced_by": "accepted-knowledge-query",
+      "operation": "retained-document-slice-equals",
+      "document_key": "/evidence_spans/*/document_version_id",
+      "start": "/evidence_spans/*/start_offset",
+      "end": "/evidence_spans/*/end_offset",
+      "quoted_text": "/evidence_spans/*/quoted_text",
+      "coordinate_system": "unicode_code_point",
+      "interval": "half_open"
+    },
+    {
+      "id": "statement-from-accepted-fact",
+      "enforced_by": "accepted-knowledge-query",
+      "operation": "render-from-referenced-fact-version",
+      "statement": "/assertion/text",
+      "fact_id": "/assertion/fact_id",
+      "fact_version": "/assertion/fact_version_no",
+      "template": "/assertion/rendering",
+      "forbid_source-narrative-as-fact": true
+    },
+    {
+      "id": "untrusted-content-isolation",
+      "enforced_by": "api-cli-web-serializer",
+      "operation": "display-only-content-fields",
+      "untrusted_fields": [
+        "/evidence_spans/*/quoted_text",
+        "/sources/*/name"
+      ],
+      "forbidden_destinations": [
+        "control",
+        "instruction",
+        "tool_input",
+        "system_prompt"
+      ]
+    }
+  ]
+}

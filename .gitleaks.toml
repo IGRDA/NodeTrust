@@ -1,0 +1,29 @@
+# Keep the upstream rules. Exceptions match exact public test fixtures or code identifiers,
+# never an entire test directory, commit, or provider prefix.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Non-credential identifiers and explicit test sentinels"
+regexTarget = "secret"
+regexes = [
+  '^ed25519_signing_key$',
+  '^Ed25519PrivateKey$',
+  '^005-invalid-signature$',
+  '^(planner|judge)-api-key-for-t(452|464)$',
+]
+
+[[rules]]
+id = "private-key"
+[[rules.allowlists]]
+description = "Exact published deterministic parser/signing test fixtures; never deployment keys"
+condition = "AND"
+paths = ['^apps/worker/tests/(conftest|test_runtime_credentials)\.py$']
+regexTarget = "match"
+regexes = [
+  '''^\-\-\-\-\-BEGIN PRIVATE KEY\-\-\-\-\-\r?\nMC4CAQAwBQYDK2VwBCIEIGtra2tra2tra2tra2tra2tra2tra2tra2tra2tra2tr\r?\n\-\-\-\-\-END PRIVATE KEY\-\-\-\-\-$''',
+  '''^\-\-\-\-\-BEGIN PRIVATE KEY\-\-\-\-\-\r?\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgrtrA9Dhl/8TStdsy\r?\nRaOoPVi1NBVq41XES8fxp\+PGsPOhRANCAASaxnnntnfH8PlsCrpps1b\+UOAQUVw9\r?\n/V9XalMBHq529MX55SmIWsESezETeFvIwsjY79L8pBSxV5zC/ttbPUDX\r?\n\-\-\-\-\-END PRIVATE KEY\-\-\-\-\-$''',
+  '''^\-\-\-\-\-BEGIN ENCRYPTED PRIVATE KEY\-\-\-\-\-\r?\nMIGjMF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBBqv\+RgDicOA83BVrKh\r?\njkzkAgIIADAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQWurvhrULjSoyUZsA\r?\nhAh/vARAXjQWjPomkU1vtPOWRSiXHS2/kqP/ls5zjfOXY6IXD9XQL/0az\+prPpPZ\r?\ne9GjVcNCpoFnW9oQNOVkvgnj3nfK0g==\r?\n\-\-\-\-\-END ENCRYPTED PRIVATE KEY\-\-\-\-\-$''',
+]

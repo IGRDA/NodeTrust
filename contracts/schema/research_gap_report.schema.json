@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/research_gap_report.schema.json",
+  "title": "ResearchGapReport",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "answer": {
+      "type": "string"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "statement": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "named_parties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 240
+            },
+            "description": "All named people, organizations or other entities asserted in this finding. Use full source names, never generic role labels. Each must occur in the quote."
+          }
+        },
+        "required": [
+          "statement",
+          "url",
+          "quote",
+          "named_parties"
+        ]
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "follow_up_queries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "answer",
+    "findings",
+    "open_questions",
+    "follow_up_queries"
+  ],
+  "description": "Evidence-gap report with explicit asserted parties for mechanical quote completeness checks; not acceptance."
+}

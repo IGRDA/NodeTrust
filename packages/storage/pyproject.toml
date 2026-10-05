@@ -1,0 +1,15 @@
+[project]
+name = "nodetrust-storage"
+version = "0.1.0"
+description = "NodeTrust PostgreSQL persistence"
+requires-python = "==3.12.13"
+dependencies = [
+  "alembic==1.19.2",
+  "google-cloud-storage==3.14.1",
+  "nodetrust-domain==0.1.0",
+  "nodetrust-orchestration",
+  "pgvector==0.5.0",
+  "psycopg[binary]==3.3.5",
+  "sqlalchemy==2.0.52",
+  "sqlglot==30.18.0",
+]

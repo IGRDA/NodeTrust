@@ -1,0 +1,366 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/m1_artifact_assembly_bundle.schema.json",
+  "title": "M1ArtifactAssemblyBundle",
+  "type": "object",
+  "additionalProperties": false,
+  "x-nodetrust-response-only": true,
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "server-derived-run-envelope-digest",
+      "operation": "canonical-sha256-derived-server-side",
+      "source": "/run_envelope",
+      "target": "/observed_status/run_envelope_digest",
+      "enforced_by": "storage-committer-and-api-read"
+    },
+    {
+      "id": "immutable-evidence-byte-closure",
+      "operation": "base64-byte-size-and-sha256-match",
+      "content": "/evidence_artifacts/*/content_base64",
+      "digest": "/evidence_artifacts/*/digest",
+      "size": "/evidence_artifacts/*/size_bytes",
+      "enforced_by": "storage-committer-and-api-read"
+    }
+  ],
+  "required": [
+    "schema_version",
+    "run_envelope",
+    "observed_status",
+    "public_run_records",
+    "public_evaluation_records",
+    "evidence_artifacts"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "run_envelope": {
+      "$ref": "https://nodetrust.local/schema/run_envelope.schema.json"
+    },
+    "observed_status": {
+      "$ref": "#/$defs/observedStatus"
+    },
+    "public_run_records": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/publicRunRecord"
+      }
+    },
+    "public_evaluation_records": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "allOf": [
+          {
+            "$ref": "https://nodetrust.dev/contracts/schema/run_metrics.schema.json"
+          }
+        ]
+      }
+    },
+    "evidence_artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/evidenceArtifact"
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset_id",
+        "dataset_version"
+      ],
+      "properties": {
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "dataset_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "evaluationScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "quadrant"
+      ],
+      "properties": {
+        "tier": {
+          "type": "string",
+          "enum": [
+            "T0",
+            "T1",
+            "T2",
+            "T3"
+          ]
+        },
+        "quadrant": {
+          "type": "string",
+          "enum": [
+            "①",
+            "②",
+            "③",
+            "④"
+          ]
+        }
+      }
+    },
+    "observedStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "run_id",
+        "state",
+        "config_hash",
+        "semantic_digest",
+        "run_envelope_digest",
+        "dataset",
+        "evaluation_scope"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "type": "string",
+          "const": "completed"
+        },
+        "config_hash": {
+          "$ref": "#/$defs/digest"
+        },
+        "semantic_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "run_envelope_digest": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/digest"
+            }
+          ],
+          "readOnly": true
+        },
+        "dataset": {
+          "$ref": "#/$defs/dataset"
+        },
+        "evaluation_scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/evaluationScope"
+          }
+        }
+      }
+    },
+    "evidenceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "artifact_id",
+        "relative_path",
+        "digest_algorithm",
+        "digest",
+        "size_bytes"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "artifact_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "relative_path": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "digest_algorithm": {
+          "type": "string",
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "predicate",
+        "subject_id",
+        "object_id",
+        "percentage",
+        "evidence_refs"
+      ],
+      "properties": {
+        "fact_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "predicate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "subject_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "object_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/evidenceReference"
+          }
+        }
+      }
+    },
+    "publicRunRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "config_hash",
+        "semantic_digest",
+        "dataset",
+        "evaluation_scope",
+        "facts"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "record_type": {
+          "type": "string",
+          "const": "profile"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "config_hash": {
+          "$ref": "#/$defs/digest"
+        },
+        "semantic_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "dataset": {
+          "$ref": "#/$defs/dataset"
+        },
+        "evaluation_scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/evaluationScope"
+          }
+        },
+        "facts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/fact"
+          }
+        }
+      }
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9][A-Za-z0-9._/-]*$"
+    },
+    "evidenceArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "artifact_id",
+        "relative_path",
+        "digest_algorithm",
+        "digest",
+        "size_bytes",
+        "content_base64"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "artifact_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "relative_path": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "digest_algorithm": {
+          "type": "string",
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "content_base64": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 22369624,
+          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+        }
+      }
+    }
+  }
+}

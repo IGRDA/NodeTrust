@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+set -eu
+exec uv run --frozen --all-packages python -m nodetrust_cli.populate_history "$@"

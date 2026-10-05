@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/research_run_request.schema.json",
+  "title": "ResearchRunRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000
+    },
+    "source_mode": {
+      "type": "string",
+      "enum": [
+        "urls",
+        "urls_web",
+        "web"
+      ]
+    },
+    "urls": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2048
+      },
+      "maxItems": 80
+    },
+    "strategy": {
+      "type": "string",
+      "enum": [
+        "focused",
+        "deep"
+      ]
+    },
+    "model_id": {
+      "type": "string"
+    },
+    "judge_model_id": {
+      "type": "string"
+    },
+    "output_mode": {
+      "type": "string",
+      "enum": [
+        "preview",
+        "ingest"
+      ]
+    },
+    "max_seconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 3600
+    },
+    "max_documents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 150
+    },
+    "max_cost_usd": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "parent_run_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "conversation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "source_constraints": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "workflow": {
+      "type": "string",
+      "enum": [
+        "research",
+        "brain"
+      ],
+      "default": "research"
+    },
+    "coordinator_model_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "max_tasks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "default": 3
+    },
+    "researcher_instructions": {
+      "type": "string",
+      "maxLength": 4000,
+      "default": ""
+    },
+    "target_entity_type": {
+      "type": "string",
+      "enum": [
+        "Company",
+        "Person",
+        "Any"
+      ],
+      "default": "Any"
+    },
+    "target_entity_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "default": null
+    },
+    "research_focus": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "identity",
+          "roles",
+          "ownership",
+          "transactions",
+          "business",
+          "sanctions",
+          "enforcement",
+          "country"
+        ]
+      },
+      "uniqueItems": true,
+      "default": []
+    }
+  },
+  "required": [
+    "question",
+    "source_mode",
+    "urls",
+    "strategy",
+    "model_id",
+    "judge_model_id",
+    "output_mode",
+    "max_seconds",
+    "max_documents",
+    "max_cost_usd",
+    "parent_run_id",
+    "conversation_id",
+    "idempotency_key"
+  ]
+}

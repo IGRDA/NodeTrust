@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/rubric_verdict.schema.json",
+  "title": "RubricVerdict",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "score": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 4
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "evidence_sequences": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "unable_to_grade": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "score",
+    "explanation",
+    "evidence_sequences",
+    "unable_to_grade"
+  ]
+}

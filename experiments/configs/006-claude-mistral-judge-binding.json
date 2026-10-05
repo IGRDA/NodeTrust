@@ -1,0 +1,22 @@
+{
+  "document_type": "runtime_binding",
+  "schema_version": "1.0.0",
+  "binding_id": "7e8484af0b23e4327d0a1604909def0b677f904cb5b13b36f837668d357be382",
+  "config_hash": "925ae98d8ffc0ada89b2474e23bd25956fefaa12173144fb00cd8f6456222f0b",
+  "role": "judge",
+  "provider": "mistral",
+  "model": "mistral-small-2603",
+  "model_version": "26.03",
+  "transport": {
+    "kind": "litellm",
+    "executable": null,
+    "executable_version": null,
+    "structured_output_mode": "response_schema",
+    "tool_policy": "forbid",
+    "timeout_seconds": 180,
+    "max_output_bytes": 1048576,
+    "request_limit": 10,
+    "token_limit": 2048
+  },
+  "fallback_policy": "forbid"
+}

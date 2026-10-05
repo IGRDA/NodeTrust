@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/claimset.schema.json",
+  "title": "ClaimSet",
+  "description": "CTR-007. Closed, detached, authenticated Producer-to-Committer artifact. The protected envelope is verified before the payload is parsed (INV-064).",
+  "type": "object",
+  "required": [
+    "envelope",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "envelope": {
+      "$ref": "#/$defs/envelope"
+    },
+    "payload": {
+      "$ref": "#/$defs/payload"
+    }
+  },
+  "x-nodetrust-signed-projection": {
+    "source": "/envelope/protected",
+    "fields": [
+      "artifact_type",
+      "schema_version",
+      "semantic_projection_version",
+      "canonicalization",
+      "digest_algorithm",
+      "payload_digest",
+      "payload_size",
+      "semantic_digest",
+      "signature_algorithm",
+      "key_id",
+      "claimset_id",
+      "run_id",
+      "recorded_from"
+    ],
+    "excluded": [
+      "/envelope/signature"
+    ],
+    "canonicalization": "RFC8785",
+    "encoding": "UTF-8"
+  },
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "payload-integrity",
+      "operation": "digest_and_size_match",
+      "source": "/payload",
+      "digest": "/envelope/protected/payload_digest",
+      "size": "/envelope/protected/payload_size",
+      "algorithm": "/envelope/protected/digest_algorithm",
+      "canonicalization": "/envelope/protected/canonicalization"
+    },
+    {
+      "id": "semantic-integrity",
+      "operation": "semantic_digest_matches",
+      "source": "/payload",
+      "digest": "/envelope/protected/semantic_digest",
+      "algorithm": "/envelope/protected/digest_algorithm",
+      "canonicalization": "/envelope/protected/canonicalization",
+      "projection_version": "/envelope/protected/semantic_projection_version"
+    },
+    {
+      "id": "reference-closure",
+      "operation": "exact_ordered_reference_closure",
+      "collections": {
+        "claims": {
+          "pointer": "/payload/claims",
+          "identity": "claim_id"
+        },
+        "evidence": {
+          "pointer": "/payload/evidence",
+          "identity": "evidence_id"
+        },
+        "document_versions": {
+          "pointer": "/payload/document_versions",
+          "identity": "document_version_id"
+        }
+      },
+      "edges": [
+        {
+          "from": "/payload/claims/*/evidence_ids",
+          "to": "/payload/evidence",
+          "target_identity": "evidence_id"
+        },
+        {
+          "from": "/payload/evidence/*/document_version_id",
+          "to": "/payload/document_versions",
+          "target_identity": "document_version_id"
+        }
+      ]
+    },
+    {
+      "id": "identity-bindings",
+      "operation": "values_equal",
+      "pairs": [
+        [
+          "/envelope/protected/claimset_id",
+          "/payload/claimset_id"
+        ],
+        [
+          "/envelope/protected/run_id",
+          "/payload/run_id"
+        ],
+        [
+          "/payload/run_id",
+          "/payload/claims/*/run_id"
+        ]
+      ]
+    }
+  ],
+  "$defs": {
+    "envelope": {
+      "type": "object",
+      "required": [
+        "protected",
+        "signature"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protected": {
+          "$ref": "#/$defs/protected"
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 86,
+          "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$",
+          "description": "Unpadded canonical base64url encoding of a 64-byte Ed25519 signature. The signature is excluded from the signed projection."
+        }
+      }
+    },
+    "protected": {
+      "type": "object",
+      "required": [
+        "artifact_type",
+        "schema_version",
+        "semantic_projection_version",
+        "canonicalization",
+        "digest_algorithm",
+        "payload_digest",
+        "payload_size",
+        "semantic_digest",
+        "signature_algorithm",
+        "key_id",
+        "claimset_id",
+        "run_id",
+        "recorded_from"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifact_type": {
+          "const": "nodetrust.claimset"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "semantic_projection_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "canonicalization": {
+          "const": "RFC8785"
+        },
+        "digest_algorithm": {
+          "const": "sha-256"
+        },
+        "payload_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "payload_size": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16777216,
+          "description": "Exact byte length of the RFC 8785 UTF-8 payload, checked before parsing."
+        },
+        "semantic_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "signature_algorithm": {
+          "const": "Ed25519"
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        },
+        "claimset_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "recorded_from": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "claimset_id",
+        "run_id",
+        "producer_id",
+        "producer_config_hash",
+        "as_of",
+        "claims",
+        "evidence",
+        "document_versions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "claimset_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "producer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        },
+        "producer_config_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "claims": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "https://nodetrust.local/schema/claim.schema.json"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "https://nodetrust.local/schema/evidence_proposal.schema.json"
+          }
+        },
+        "document_versions": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/document_version_reference"
+              },
+              {
+                "$ref": "document_version.schema.json"
+              }
+            ]
+          }
+        },
+        "source_records": {
+          "description": "CTR-023 records whose source_id values exactly cover the evidence sources. They are part of the signed Producer-to-Committer payload.",
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/source_record_lineage"
+          }
+        }
+      }
+    },
+    "document_version_reference": {
+      "type": "object",
+      "required": [
+        "document_version_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "document_version_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "source_record_lineage": {
+      "description": "A signed CTR-023 source record. ClaimSet validation binds its identity; the Source registry owns validation of its complete record shape.",
+      "type": "object",
+      "required": [
+        "source_id"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    }
+  }
+}

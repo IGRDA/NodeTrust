@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/claim.schema.json",
+  "title": "Claim",
+  "description": "CTR-004. What a SOURCE asserts. Proposed, not believed. Only the Adjudicator turns a claim into a fact. See GLO-010.",
+  "type": "object",
+  "required": [
+    "claim_id",
+    "subject_ref",
+    "predicate",
+    "object_ref",
+    "valid_from",
+    "date_unknown_reason",
+    "evidence_ids",
+    "extractor_provider",
+    "extractor_version",
+    "extractor_model",
+    "run_id",
+    "semantic_digest"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "subject_ref": {
+      "$ref": "#/$defs/entity_ref"
+    },
+    "predicate": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object_ref": {
+      "$ref": "#/$defs/entity_ref"
+    },
+    "qualifiers": {
+      "allOf": [
+        {
+          "$ref": "https://nodetrust.local/schema/fact.schema.json#/$defs/qualifiers"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "percentage": true,
+            "percentage_unknown_reason": true,
+            "role_title": true,
+            "role_scope": true,
+            "interim": true,
+            "transaction_status": true,
+            "amount": true,
+            "currency": true,
+            "instrument": true,
+            "voting_rights": true,
+            "transaction_reference": true,
+            "case_reference": true,
+            "authority": true,
+            "program": true,
+            "measure": true,
+            "legal_basis": true,
+            "country_code": true,
+            "country_basis": true,
+            "amount_unknown_reason": true,
+            "enforcement_status": true
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "valid_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "valid_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "date_unknown_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        null,
+        "not_disclosed",
+        "source_ambiguous"
+      ]
+    },
+    "fact_or_inference": {
+      "type": "string",
+      "enum": [
+        "fact",
+        "inference"
+      ],
+      "description": "An inference is what the extractor concluded, not what the source said. Adjudicated differently."
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "A claim without a span is not a claim; it is a guess."
+    },
+    "extractor_provider": {
+      "type": "string",
+      "minLength": 1,
+      "readOnly": true,
+      "description": "Immutable provider identity recorded when extraction occurs; INV-030 compares the judge provider against this value."
+    },
+    "extractor_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "extractor_model": {
+      "type": "string",
+      "minLength": 1,
+      "description": "INV-030: the judge must differ from this provider, not merely from this model identifier."
+    },
+    "prompt_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "semantic_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Execution-neutral SHA-256 identity over semantic claim content; excludes claim_id, run_id, and extractor/prompt provenance."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "valid_from": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "valid_from"
+        ]
+      },
+      "then": {
+        "properties": {
+          "date_unknown_reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date_unknown_reason"
+        ]
+      },
+      "else": {
+        "properties": {
+          "date_unknown_reason": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "date_unknown_reason"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "entity_ref": {
+      "type": "object",
+      "description": "A claim may reference an unresolved mention. Resolution happens on the Committer side.",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "resolved",
+            "mention",
+            "placeholder"
+          ]
+        },
+        "entity_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "mention_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mention_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "script": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

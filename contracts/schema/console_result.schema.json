@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/console_result.schema.json",
+  "title": "ConsoleResult",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "elapsed_ms": {
+      "type": "number"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "store": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "columns",
+    "rows",
+    "elapsed_ms",
+    "truncated",
+    "store"
+  ]
+}

@@ -1,0 +1,521 @@
+name: NodeTrust CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CAPABILITY_RECORD_PROGRAM: >-
+    import hashlib,json,os,sys; from pathlib import Path;
+    invariant,destination,started,finished,exit_text,output,*nodes=sys.argv[1:];
+    exit_code=int(exit_text); output_bytes=Path(output).read_bytes();
+    record={"schema_version":1,"invariant":invariant,
+    "head_commit":os.environ["CAPABILITY_HEAD_COMMIT"],
+    "run_id":os.environ["CAPABILITY_RUN_ID"],"started_at":started,
+    "finished_at":finished,"command":["uv","run","--no-sync","pytest","-q",*nodes],
+    "requested_node_ids":nodes,"observed_node_ids":nodes,"exit_code":exit_code,
+    "outcome":"passed" if exit_code == 0 else "failed",
+    "output_sha256":hashlib.sha256(output_bytes).hexdigest()};
+    path=Path(destination); path.parent.mkdir(parents=True,exist_ok=True);
+    path.write_bytes(json.dumps(record,ensure_ascii=False,separators=(",",":"),sort_keys=True).encode("utf-8"))
+
+jobs:
+  merge-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        name: Bootstrap pinned uv action
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Sync frozen workspace once
+        run: uv sync --frozen --all-packages
+
+      - name: Build immutable deployment fitness images
+        run: |
+          docker build --target api-runtime --tag nodetrust/api:ops-005 \
+            --file infra/containers/python-service/Dockerfile .
+          docker build --target worker-runtime --tag nodetrust/worker:ops-005 \
+            --file infra/containers/python-service/Dockerfile .
+          docker build --target replay-runtime --tag nodetrust/replay:inv-104 \
+            --file infra/containers/python-service/Dockerfile .
+          docker build --tag nodetrust/web:ops-005 \
+            --file infra/containers/web/Dockerfile .
+
+      - name: Executable tests and coverage
+        run: uv run --no-sync pytest --cov=packages --cov=apps --cov-report=json
+
+      - name: Strict typing
+        run: uv run --no-sync mypy --strict packages apps
+
+      - name: Ruff lint
+        run: uv run --no-sync ruff check .
+
+      - name: Generated contract drift
+        run: ./scripts/verify-generated.sh .
+
+      - name: INV-060 process capability boundary
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            packages/storage/tests/test_deployed_database_identities.py::test_compose_uses_only_canonical_database_roles_and_keeps_producers_handle_free \
+            apps/worker/tests/test_m1_runtime_composition.py::test_forbidden_or_ambiguous_capabilities_fail_closed_during_configuration \
+            apps/worker/tests/test_m1_role_execution.py::test_arc_003_research_worker_services_researcher_then_extractor_without_database \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-060 capability-results/INV-060.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            packages/storage/tests/test_deployed_database_identities.py::test_compose_uses_only_canonical_database_roles_and_keeps_producers_handle_free \
+            apps/worker/tests/test_m1_runtime_composition.py::test_forbidden_or_ambiguous_capabilities_fail_closed_during_configuration \
+            apps/worker/tests/test_m1_role_execution.py::test_arc_003_research_worker_services_researcher_then_extractor_without_database
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: INV-061 Committer egress boundary
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            'apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_unlisted_model_endpoint_is_refused_before_dns_or_connect[attacker.invalid:443]' \
+            'apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_unlisted_model_endpoint_is_refused_before_dns_or_connect[judge.allowed.invalid.attacker.invalid:443]' \
+            'apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_unlisted_model_endpoint_is_refused_before_dns_or_connect[203.0.113.17:443]' \
+            'apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_unlisted_model_endpoint_is_refused_before_dns_or_connect[[2001:db8::17]:443]' \
+            apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_deployed_committer_has_only_restricted_proxy_external_route \
+            apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_committer_boundary_excludes_source_and_web_capabilities \
+            apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_proxy_allowlist_uses_exact_judge_endpoint_authorization \
+            apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_committer_container_resolves_only_declared_internal_peers \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-061 capability-results/INV-061.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            'apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_unlisted_model_endpoint_is_refused_before_dns_or_connect[attacker.invalid:443]' \
+            'apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_unlisted_model_endpoint_is_refused_before_dns_or_connect[judge.allowed.invalid.attacker.invalid:443]' \
+            'apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_unlisted_model_endpoint_is_refused_before_dns_or_connect[203.0.113.17:443]' \
+            'apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_unlisted_model_endpoint_is_refused_before_dns_or_connect[[2001:db8::17]:443]' \
+            apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_deployed_committer_has_only_restricted_proxy_external_route \
+            apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_committer_boundary_excludes_source_and_web_capabilities \
+            apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_proxy_allowlist_uses_exact_judge_endpoint_authorization \
+            apps/worker/tests/test_inv_061_committer_egress.py::test_inv_061_committer_container_resolves_only_declared_internal_peers
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: INV-062 Producer database exclusion
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            'packages/observability/tests/test_006_process_gates.py::test_a_research_role_process_observing_a_database_handle_violates_inv_062[researcher]' \
+            'packages/observability/tests/test_006_process_gates.py::test_a_research_role_process_observing_a_database_handle_violates_inv_062[extractor]' \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-062 capability-results/INV-062.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            'packages/observability/tests/test_006_process_gates.py::test_a_research_role_process_observing_a_database_handle_violates_inv_062[researcher]' \
+            'packages/observability/tests/test_006_process_gates.py::test_a_research_role_process_observing_a_database_handle_violates_inv_062[extractor]'
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: INV-063 role import independence
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            packages/evals/tests/invariants/test_import_boundaries.py::test_t320_arc_008_inv_063_roles_are_independent_and_ledger_only \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-063 capability-results/INV-063.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            packages/evals/tests/invariants/test_import_boundaries.py::test_t320_arc_008_inv_063_roles_are_independent_and_ledger_only
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: INV-066 source provenance boundary
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            packages/sources/tests/test_m1_sources.py::test_inv_066_every_payload_has_one_source_provenance_and_exact_content_address \
+            packages/sources/tests/test_m1_sources.py::test_sources_package_cannot_import_fact_decision_or_database_capabilities \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-066 capability-results/INV-066.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            packages/sources/tests/test_m1_sources.py::test_inv_066_every_payload_has_one_source_provenance_and_exact_content_address \
+            packages/sources/tests/test_m1_sources.py::test_sources_package_cannot_import_fact_decision_or_database_capabilities
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: INV-067 layer graph boundary
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            packages/evals/tests/invariants/test_import_boundaries.py::test_t320_arc_008_inv_067_domain_has_no_first_party_imports \
+            packages/evals/tests/invariants/test_import_boundaries.py::test_t320_arc_008_inv_067_forbidden_cross_package_edges_are_enforced \
+            packages/evals/tests/invariants/test_import_boundaries.py::test_t320_arc_008_inv_067_layer_graph_covers_every_python_root \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-067 capability-results/INV-067.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            packages/evals/tests/invariants/test_import_boundaries.py::test_t320_arc_008_inv_067_domain_has_no_first_party_imports \
+            packages/evals/tests/invariants/test_import_boundaries.py::test_t320_arc_008_inv_067_forbidden_cross_package_edges_are_enforced \
+            packages/evals/tests/invariants/test_import_boundaries.py::test_t320_arc_008_inv_067_layer_graph_covers_every_python_root
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: INV-091 MCP roster denylist
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_runtime_roster_contains_only_source_approved_roles \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_discovery_rejects_denied_metadata_after_unicode_normalization \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_denylist_scans_all_server_tool_metadata[description-Fetch data from OpenSanctions]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_denylist_scans_all_server_tool_metadata[description-Query a PRE-LINKED SANCTIONS/OWNERSHIP graph]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_denylist_scans_all_server_tool_metadata[parameter_schema-denied_value2]' \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_research_adapters_cannot_import_runtime_mcp_clients \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-091 capability-results/INV-091.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_runtime_roster_contains_only_source_approved_roles \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_discovery_rejects_denied_metadata_after_unicode_normalization \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_denylist_scans_all_server_tool_metadata[description-Fetch data from OpenSanctions]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_denylist_scans_all_server_tool_metadata[description-Query a PRE-LINKED SANCTIONS/OWNERSHIP graph]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_denylist_scans_all_server_tool_metadata[parameter_schema-denied_value2]' \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_091_research_adapters_cannot_import_runtime_mcp_clients
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: INV-092 immutable MCP descriptions
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_committed_manifest_hashes_canonical_bounded_metadata \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_registry_and_manifest_have_exact_immutable_closure \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[missing]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[extra]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[duplicate]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[description]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[schema]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[version]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[tool]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_runtime_revalidation_fails_closed_on_metadata_drift[description]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_runtime_revalidation_fails_closed_on_metadata_drift[schema]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_runtime_revalidation_fails_closed_on_metadata_drift[version]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_runtime_revalidation_fails_closed_on_metadata_drift[tool]' \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_public_api_exposes_validator_not_mcp_transport \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-092 capability-results/INV-092.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_committed_manifest_hashes_canonical_bounded_metadata \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_registry_and_manifest_have_exact_immutable_closure \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[missing]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[extra]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[duplicate]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[description]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[schema]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[version]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_discovery_fails_closed_on_roster_or_metadata_drift[tool]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_runtime_revalidation_fails_closed_on_metadata_drift[description]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_runtime_revalidation_fails_closed_on_metadata_drift[schema]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_runtime_revalidation_fails_closed_on_metadata_drift[version]' \
+            'packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_runtime_revalidation_fails_closed_on_metadata_drift[tool]' \
+            packages/sources/tests/test_mcp_tool_registry.py::test_inv_092_public_api_exposes_validator_not_mcp_transport
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: INV-104 offline replay boundary
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          uv run --no-sync pytest -q \
+            packages/simulation/tests/test_inv_104_deployment.py::test_replay_deployment_has_no_live_or_capture_capability_surface \
+            packages/simulation/tests/test_inv_104_deployment.py::test_exact_recording_miss_is_incomplete_actionable_and_never_networks \
+            packages/storage/tests/test_compose_application_runtime.py::test_t326_replay_profile_has_only_file_inputs_and_an_isolated_network \
+            packages/storage/tests/test_compose_application_runtime.py::test_t326_deployed_replay_image_contains_the_installed_runtime \
+            2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-104 capability-results/INV-104.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            packages/simulation/tests/test_inv_104_deployment.py::test_replay_deployment_has_no_live_or_capture_capability_surface \
+            packages/simulation/tests/test_inv_104_deployment.py::test_exact_recording_miss_is_incomplete_actionable_and_never_networks \
+            packages/storage/tests/test_compose_application_runtime.py::test_t326_replay_profile_has_only_file_inputs_and_an_isolated_network \
+            packages/storage/tests/test_compose_application_runtime.py::test_t326_deployed_replay_image_contains_the_installed_runtime
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: Publish unit capability results and coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: merge-gate-results
+          path: |
+            capability-results
+            coverage.json
+          if-no-files-found: error
+
+  postgres-permission-gate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg17
+        env:
+          POSTGRES_DB: nodetrust_test
+          POSTGRES_USER: nodetrust_bootstrap
+          POSTGRES_PASSWORD: ops003_ci_ephemeral_only
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U nodetrust_bootstrap -d nodetrust_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      NODETRUST_TEST_DATABASE_URL: postgresql://nodetrust_bootstrap:ops003_ci_ephemeral_only@127.0.0.1:5432/nodetrust_test
+      NODETRUST_API_DATABASE_PASSWORD: ops003_ci_api_ephemeral_only
+      NODETRUST_PLANNER_DATABASE_PASSWORD: ops003_ci_planner_ephemeral_only
+      NODETRUST_COMMITTER_DATABASE_PASSWORD: ops003_ci_committer_ephemeral_only
+      NODETRUST_PROJECTOR_DATABASE_PASSWORD: ops003_ci_projector_ephemeral_only
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.13"
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        name: Bootstrap pinned uv action
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Sync frozen workspace
+        run: uv sync --frozen --all-packages
+
+      - name: Apply migrations and provision ephemeral runtime roles
+        run: |
+          uv run --frozen --all-packages python - <<'PY'
+          import os
+
+          import psycopg
+          from psycopg import sql
+
+          from nodetrust_storage import apply_migrations
+
+          database_url = os.environ["NODETRUST_TEST_DATABASE_URL"]
+          apply_migrations(database_url)
+          role_passwords = {
+              "nodetrust_api": os.environ["NODETRUST_API_DATABASE_PASSWORD"],
+              "nodetrust_planner": os.environ["NODETRUST_PLANNER_DATABASE_PASSWORD"],
+              "nodetrust_committer": os.environ["NODETRUST_COMMITTER_DATABASE_PASSWORD"],
+              "nodetrust_projector": os.environ["NODETRUST_PROJECTOR_DATABASE_PASSWORD"],
+          }
+          with psycopg.connect(database_url, autocommit=True) as connection:
+              for role, password in role_passwords.items():
+                  statement = sql.SQL(
+                      "ALTER ROLE {} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
+                      "NOREPLICATION NOBYPASSRLS PASSWORD {}"
+                  ).format(sql.Identifier(role), sql.Literal(password))
+                  connection.execute(statement)
+              contract_database = "nodetrust_permission_contract"
+              if connection.execute(
+                  "SELECT 1 FROM pg_database WHERE datname = %s",
+                  (contract_database,),
+              ).fetchone() is not None:
+                  raise RuntimeError(
+                      f"refusing pre-existing CI contract database {contract_database}"
+                  )
+              connection.execute(
+                  sql.SQL("CREATE DATABASE {}").format(
+                      sql.Identifier(contract_database)
+                  )
+              )
+          PY
+
+      - name: Required live OPS-003 permission suite
+        run: |
+          NODETRUST_TEST_DATABASE_URL='postgresql://nodetrust_bootstrap:ops003_ci_ephemeral_only@127.0.0.1:5432/nodetrust_permission_contract' \
+            uv run --no-sync pytest -q \
+              packages/storage/tests/integration/test_database_contract.py
+          uv run --no-sync pytest -q \
+            packages/storage/tests/test_deployed_database_identities.py \
+            packages/storage/tests/test_ops_003_permission_coherence.py
+
+      - name: INV-068 protected-table permission boundary
+        env:
+          CAPABILITY_HEAD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -o pipefail
+          output_file="$(mktemp)"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          NODETRUST_TEST_DATABASE_URL='postgresql://nodetrust_bootstrap:ops003_ci_ephemeral_only@127.0.0.1:5432/nodetrust_permission_contract' \
+            uv run --no-sync pytest -q \
+              packages/storage/tests/integration/test_database_contract.py::test_ops_003_no_application_role_or_public_has_protected_table_dml \
+              2>&1 | tee "$output_file"
+          exit_code="${PIPESTATUS[0]}"
+          set -e
+          python3 -c "$CAPABILITY_RECORD_PROGRAM" INV-068 capability-results/INV-068.json \
+            "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$exit_code" "$output_file" \
+            packages/storage/tests/integration/test_database_contract.py::test_ops_003_no_application_role_or_public_has_protected_table_dml
+          rm "$output_file"
+          test "$exit_code" -eq 0
+
+      - name: Publish PostgreSQL capability result
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-capability-result
+          path: capability-results/INV-068.json
+          if-no-files-found: error
+
+  capability-verification:
+    needs: [merge-gate, postgres-permission-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download unit capability results and coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: merge-gate-results
+          path: .
+
+      - name: Download PostgreSQL capability result
+        uses: actions/download-artifact@v4
+        with:
+          name: postgres-capability-result
+          path: capability-results
+
+      - name: Assemble authenticated quality evidence
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CAPABILITY_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          COVERAGE_BASELINE: ${{ vars.COVERAGE_BASELINE }}
+        run: |
+          test -n "$COVERAGE_BASELINE"
+          python3 - <<'PY'
+          from datetime import datetime
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          result_paths = sorted(Path("capability-results").glob("INV-*.json"))
+          if len(result_paths) != 10:
+              raise SystemExit("expected exactly ten independent capability results")
+          gates = {}
+          links = {}
+          starts = []
+          for path in result_paths:
+              content = path.read_bytes()
+              result = json.loads(content)
+              invariant = result["invariant"]
+              if invariant in gates:
+                  raise SystemExit("duplicate capability invariant")
+              gates[invariant] = result["outcome"]
+              links[invariant] = {
+                  "result_file": path.as_posix(),
+                  "result_sha256": hashlib.sha256(content).hexdigest(),
+              }
+              starts.append(datetime.fromisoformat(result["started_at"].replace("Z", "+00:00")))
+          with Path("coverage.json").open(encoding="utf-8") as source:
+              current_coverage = json.load(source)["totals"]["percent_covered"]
+          if current_coverage < float(os.environ["COVERAGE_BASELINE"]):
+              raise SystemExit("coverage fell below the configured baseline")
+          report = {
+              "head_commit": os.environ["HEAD_SHA"],
+              "tests": {"status": "passed"},
+              "mypy_strict": {"status": "passed"},
+              "lint": {"tool": "ruff", "status": "passed"},
+              "generated_drift": {"status": "passed"},
+              "coverage": {
+                  "baseline": float(os.environ["COVERAGE_BASELINE"]),
+                  "current": float(current_coverage),
+              },
+              "capability_run": {
+                  "id": os.environ["CAPABILITY_RUN_ID"],
+                  "head_commit": os.environ["HEAD_SHA"],
+                  "started_at": min(starts).isoformat().replace("+00:00", "Z"),
+              },
+              "capability_gates": gates,
+              "capability_results": links,
+          }
+          Path("quality-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
+              encoding="utf-8",
+          )
+          PY
+          ./scripts/verify-capabilities.sh quality-report.json

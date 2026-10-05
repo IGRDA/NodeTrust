@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/query_profile.schema.json",
+  "title": "QueryProfile",
+  "description": "CTR-017. Closed temporal PROFILE request/result boundary for accepted evidence-backed facts, explicit unknowns, coverage, and citation-chain references.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document_type",
+    "schema_version",
+    "entity_ref",
+    "as_of"
+  ],
+  "properties": {
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "PROFILE_REQUEST",
+        "PROFILE_RESULT"
+      ]
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "entity_ref": {
+      "$ref": "#/$defs/uuid"
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "accepted_facts": {
+      "type": "array",
+      "maxItems": 10000,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/accepted_fact"
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "maxItems": 10000,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/explicit_unknown"
+      }
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "exposure": {
+      "$ref": "#/$defs/exposure_summary"
+    }
+  },
+  "oneOf": [
+    {
+      "title": "ProfileRequest",
+      "properties": {
+        "document_type": {
+          "const": "PROFILE_REQUEST"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "accepted_facts"
+            ]
+          },
+          {
+            "required": [
+              "unknowns"
+            ]
+          },
+          {
+            "required": [
+              "coverage"
+            ]
+          },
+          {
+            "required": [
+              "exposure"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "ProfileResult",
+      "required": [
+        "accepted_facts",
+        "unknowns",
+        "coverage"
+      ],
+      "properties": {
+        "document_type": {
+          "const": "PROFILE_RESULT"
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "accepted_facts": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "unknowns": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "nonblank": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "accepted_fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact",
+        "citation_chain_refs"
+      ],
+      "properties": {
+        "fact": {
+          "allOf": [
+            {
+              "$ref": "https://nodetrust.local/schema/fact.schema.json"
+            },
+            {
+              "type": "object",
+              "required": [
+                "status",
+                "confidence"
+              ],
+              "properties": {
+                "status": {
+                  "const": "accepted"
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          ]
+        },
+        "citation_chain_refs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://nodetrust.local/schema/citation_chain.schema.json#/$defs/uuid"
+          }
+        }
+      }
+    },
+    "explicit_unknown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "value",
+        "reason"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/nonblank",
+          "maxLength": 1024
+        },
+        "value": {
+          "const": null
+        },
+        "reason": {
+          "$ref": "#/$defs/nonblank",
+          "maxLength": 4096
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources_checked",
+        "sources_overdue",
+        "unresolved"
+      ],
+      "properties": {
+        "sources_checked": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        },
+        "sources_overdue": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        },
+        "unresolved": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonblank"
+          }
+        }
+      }
+    },
+    "exposure_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lower",
+        "upper",
+        "status",
+        "derivation_path",
+        "unknown_segments"
+      ],
+      "properties": {
+        "lower": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "upper": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "status": {
+          "enum": [
+            "determinate",
+            "indeterminate"
+          ]
+        },
+        "derivation_path": {
+          "type": "array",
+          "items": {
+            "$ref": "https://nodetrust.local/schema/citation_chain.schema.json#/$defs/uuid"
+          }
+        },
+        "unknown_segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonblank"
+          }
+        }
+      }
+    }
+  },
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "profile-as-of-selection",
+      "operation": "select-active-facts-at-as-of",
+      "as_of": "/as_of",
+      "facts": "/accepted_facts/*/fact",
+      "required_status": "accepted",
+      "valid_from": "/accepted_facts/*/fact/valid_from",
+      "valid_to": "/accepted_facts/*/fact/valid_to"
+    },
+    {
+      "id": "profile-citation-reference",
+      "operation": "references-existing-citation-chain",
+      "references": "/accepted_facts/*/citation_chain_refs",
+      "target_contract": "CTR-034",
+      "target_schema": "https://nodetrust.local/schema/citation_chain.schema.json",
+      "target_identity": "/citation_chain_id"
+    }
+  ]
+}

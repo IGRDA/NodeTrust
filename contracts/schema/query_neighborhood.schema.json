@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/query_neighborhood.schema.json",
+  "title": "QueryNeighborhood",
+  "description": "CTR-037. Closed boundary for a bounded, evidence-backed entity neighbourhood. At 1.1.0 every edge carries its registry label and every node its CTR-001 kind (ADR-0064).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document_type",
+    "schema_version"
+  ],
+  "properties": {
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "NEIGHBORHOOD_REQUEST",
+        "NEIGHBORHOOD_RESULT"
+      ]
+    },
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "entity_ref": {
+      "$ref": "#/$defs/uuid"
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2,
+      "default": 1
+    },
+    "temporal_view": {
+      "type": "string",
+      "enum": [
+        "world",
+        "belief"
+      ],
+      "default": "world"
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "truncated": {
+      "type": "boolean"
+    }
+  },
+  "oneOf": [
+    {
+      "title": "NeighborhoodRequest",
+      "properties": {
+        "document_type": {
+          "const": "NEIGHBORHOOD_REQUEST"
+        }
+      },
+      "required": [
+        "entity_ref",
+        "as_of"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "nodes"
+            ]
+          },
+          {
+            "required": [
+              "edges"
+            ]
+          },
+          {
+            "required": [
+              "truncated"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "NeighborhoodResult",
+      "properties": {
+        "document_type": {
+          "const": "NEIGHBORHOOD_RESULT"
+        }
+      },
+      "required": [
+        "entity_ref",
+        "as_of",
+        "depth",
+        "nodes",
+        "edges",
+        "truncated"
+      ]
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "nonblank": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "node": {
+      "title": "QueryNeighborhoodNode",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity_ref",
+        "entity_type",
+        "identity_state",
+        "label",
+        "label_evidence_id",
+        "distance",
+        "designation_status"
+      ],
+      "properties": {
+        "entity_ref": {
+          "$ref": "#/$defs/uuid"
+        },
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "Company",
+            "Person",
+            "Address",
+            "BankAccount",
+            "PhoneNumber",
+            "RegistrationId",
+            "RiskTopic",
+            "Jurisdiction",
+            "CompanyGroup"
+          ],
+          "description": "CTR-001. A closed kind, so a client can style by it without parsing a free string."
+        },
+        "identity_state": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "label": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "label_evidence_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "distance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "jurisdiction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "designation_status": {
+          "type": "string",
+          "enum": [
+            "none",
+            "designated",
+            "unresolved_candidate"
+          ],
+          "description": "BEH-043. 'unresolved_candidate' is a displayed abstention, never an accepted fact."
+        }
+      }
+    },
+    "edge": {
+      "title": "QueryNeighborhoodEdge",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "version_no",
+        "from_entity_ref",
+        "to_entity_ref",
+        "predicate",
+        "predicate_label",
+        "predicate_category",
+        "direction_verb",
+        "valid_from",
+        "valid_to",
+        "status",
+        "evidence_ids"
+      ],
+      "properties": {
+        "fact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "version_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "from_entity_ref": {
+          "$ref": "#/$defs/uuid"
+        },
+        "to_entity_ref": {
+          "$ref": "#/$defs/uuid"
+        },
+        "predicate": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "predicate_label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "ADR-0064. Served from the CTR-003 registry. INV-106: no client composes this."
+        },
+        "predicate_category": {
+          "type": "string",
+          "enum": [
+            "Parents",
+            "Ownership, Control & Organizational Structure",
+            "Leadership & Management",
+            "Facilitation & Support",
+            "Business Associates",
+            "Financial Relationships",
+            "Contact Information",
+            "Activities",
+            "Transactions"
+          ],
+          "description": "DOM-002. The inspector's grouping."
+        },
+        "direction_verb": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "ADR-0064. The subject-to-object prose reading."
+        },
+        "carries_share": {
+          "type": "boolean",
+          "description": "Whether this predicate expresses an ownership share at all, from the CTR-003 registry's required qualifiers. A registration identifier does not, so a client must not render 'unknown %' against one."
+        },
+        "valid_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "valid_to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "status": {
+          "const": "accepted"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        },
+        "percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "percentage_unknown_reason": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "qualifiers": {
+          "$ref": "https://nodetrust.local/schema/fact.schema.json#/$defs/qualifiers"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "percentage"
+          ],
+          "not": {
+            "required": [
+              "percentage_unknown_reason"
+            ]
+          }
+        },
+        {
+          "required": [
+            "percentage_unknown_reason"
+          ],
+          "not": {
+            "required": [
+              "percentage"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

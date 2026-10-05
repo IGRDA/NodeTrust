@@ -1,0 +1,140 @@
+[
+  {
+    "role": "adjudicator",
+    "provider": "openai",
+    "model": "gpt-5-2025-08-07",
+    "version": "2025-08-07",
+    "prompt": {
+      "path": "packages/models/prompts/m1/adjudicator.md",
+      "version": "1.0.0",
+      "sha256": "c12bf9cc53ff2909259c8200f45d0f7c04cff6bd82434906f9283d3219d89da3"
+    },
+    "schema": {
+      "id": "https://nodetrust.local/schema/decision_event.schema.json",
+      "version": "sha256-4798c8c83381feb0709e14037c8516262025b75988bf21dbc84025bbac4eed34",
+      "sha256": "4798c8c83381feb0709e14037c8516262025b75988bf21dbc84025bbac4eed34"
+    },
+    "parameters": {
+      "temperature": 0,
+      "top_p": 1,
+      "max_output_tokens": 2048,
+      "seed": 41004001
+    },
+    "fallback_policy": "forbid"
+  },
+  {
+    "role": "extractor",
+    "provider": "mistral",
+    "model": "mistral-medium-3-5",
+    "version": "26.04",
+    "prompt": {
+      "path": "packages/models/prompts/m1/extractor.md",
+      "version": "1.0.0",
+      "sha256": "64d8a38d14970903659bc5de77db4dfc88d6f39dbce880bef6b098d70be77295"
+    },
+    "schema": {
+      "id": "https://nodetrust.local/schema/claimset.schema.json",
+      "version": "sha256-82d140b3d47c29f46cf7455e64a63d3af1219c903f3fe58a1be467828f578311",
+      "sha256": "82d140b3d47c29f46cf7455e64a63d3af1219c903f3fe58a1be467828f578311"
+    },
+    "parameters": {
+      "temperature": 0,
+      "top_p": 1,
+      "max_output_tokens": 4096,
+      "seed": 41004002
+    },
+    "fallback_policy": "forbid"
+  },
+  {
+    "role": "judge",
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "version": "2025-06-17",
+    "prompt": {
+      "path": "packages/models/prompts/m1/judge.md",
+      "version": "1.0.0",
+      "sha256": "70f1f70196b084cb442d544a67f5430f3e342e99347faab8d5bf8330521d54b2"
+    },
+    "schema": {
+      "id": "https://nodetrust.local/schema/evidence.schema.json",
+      "version": "sha256-aeccc58471f4d2279354dc1dc8a1aae7341d0468ea86d73edfaba4eaf50e82c3",
+      "sha256": "aeccc58471f4d2279354dc1dc8a1aae7341d0468ea86d73edfaba4eaf50e82c3"
+    },
+    "parameters": {
+      "temperature": 0,
+      "top_p": 1,
+      "max_output_tokens": 2048,
+      "seed": 41004003
+    },
+    "fallback_policy": "forbid"
+  },
+  {
+    "role": "planner",
+    "provider": "openai",
+    "model": "gpt-5-2025-08-07",
+    "version": "2025-08-07",
+    "prompt": {
+      "path": "packages/models/prompts/m1/planner.md",
+      "version": "1.0.0",
+      "sha256": "1e128108f8e0ecd82cfea944ff9292ba382e1b04afa30c135996620f875569a3"
+    },
+    "schema": {
+      "id": "https://nodetrust.local/schema/day_plan.schema.json",
+      "version": "sha256-467a3c9c9010364bb021d3e3cd0e404da755484897e63057ca85044c9b3d2cc1",
+      "sha256": "467a3c9c9010364bb021d3e3cd0e404da755484897e63057ca85044c9b3d2cc1"
+    },
+    "parameters": {
+      "temperature": 0,
+      "top_p": 1,
+      "max_output_tokens": 2048,
+      "seed": 41004004
+    },
+    "fallback_policy": "forbid"
+  },
+  {
+    "role": "researcher",
+    "provider": "openai",
+    "model": "gpt-5-2025-08-07",
+    "version": "2025-08-07",
+    "prompt": {
+      "path": "packages/models/prompts/m1/researcher.md",
+      "version": "1.0.0",
+      "sha256": "5785c5ef7dafa63c67b7218927d043a329b72e68718928ef8aab8148a3a2c7f0"
+    },
+    "schema": {
+      "id": "https://nodetrust.local/schema/evidence_pack.schema.json",
+      "version": "sha256-818eb144f9b78674d13761bd8e75855a3486b6a9ec4c7ad31d103ad9e3eaec13",
+      "sha256": "818eb144f9b78674d13761bd8e75855a3486b6a9ec4c7ad31d103ad9e3eaec13"
+    },
+    "parameters": {
+      "temperature": 0,
+      "top_p": 1,
+      "max_output_tokens": 4096,
+      "seed": 41004005
+    },
+    "fallback_policy": "forbid"
+  },
+  {
+    "role": "resolver",
+    "provider": "openai",
+    "model": "gpt-5-2025-08-07",
+    "version": "2025-08-07",
+    "prompt": {
+      "path": "packages/models/prompts/m1/resolver.md",
+      "version": "1.0.0",
+      "sha256": "6ecaf1943c60e23693dc31b3ae03bda837ee614d391b18d1f9804820cfa9c731"
+    },
+    "schema": {
+      "id": "https://nodetrust.local/schema/resolution_decision.schema.json",
+      "version": "sha256-9f39f7a7a8f3bd8b5a4161ccd1466c368296d545393d6c8ba04a07b417e6ae42",
+      "sha256": "9f39f7a7a8f3bd8b5a4161ccd1466c368296d545393d6c8ba04a07b417e6ae42"
+    },
+    "parameters": {
+      "temperature": 0,
+      "top_p": 1,
+      "max_output_tokens": 2048,
+      "seed": 41004006
+    },
+    "fallback_policy": "forbid"
+  }
+]

@@ -1,0 +1,11 @@
+[project]
+name = "nodetrust-orchestration"
+version = "0.1.0"
+description = "NodeTrust orchestration port and adapters"
+requires-python = "==3.12.13"
+dependencies = [
+  "cryptography==50.0.1",
+  "nodetrust-contracts-codegen==0.1.0",
+  "nodetrust-sources==0.1.0",
+  "rfc8785==0.1.4",
+]

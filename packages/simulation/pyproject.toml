@@ -1,0 +1,11 @@
+[project]
+name = "nodetrust-simulation"
+version = "0.1.0"
+description = "NodeTrust deterministic simulation"
+requires-python = "==3.12.13"
+dependencies = [
+  "nodetrust-orchestration==0.1.0",
+]
+
+[project.scripts]
+nodetrust-replay-runtime = "nodetrust_simulation.runtime:main"

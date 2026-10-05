@@ -1,0 +1,12 @@
+{
+  "access_scope": "evaluator_only",
+  "facts": [
+    {
+      "object_ref": "company:synthetic:beta",
+      "percentage": 51,
+      "predicate": "OWNS",
+      "subject_ref": "company:synthetic:acme"
+    }
+  ],
+  "schema_version": "1.0.0"
+}

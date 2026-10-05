@@ -1,0 +1,29 @@
+Third-party material in NodeTrust
+
+Project source
+No project-wide open-source license is currently granted. Publication for review does
+not relicense third-party material. Obtain the owner's permission for uses beyond
+applicable law and the hosting platform's terms.
+
+Fonts
+apps/web/public/fonts/geist-*.woff2: Geist, Vercel / Geist contributors.
+See apps/web/public/fonts/Geist-OFL.txt for its copyright and SIL Open Font License 1.1.
+apps/web/public/fonts/jetbrains-mono-*.woff2: JetBrains Mono Project Authors.
+See apps/web/public/fonts/JetBrainsMono-OFL.txt for its copyright and SIL Open Font License 1.1.
+
+Dependencies
+Python and JavaScript packages retain their respective licenses. The uv.lock and
+pnpm-lock.yaml files record the selected versions; package distributions contain
+upstream notices. Container images have separate component licenses.
+
+Retained source fixtures
+packages/sources/fixtures includes public-register samples and retained excerpts
+from GLEIF, SEC EDGAR filings and US Treasury OFAC publications. These may include
+real names, business addresses and other identifiers. They are historical test
+inputs, may be partial or transformed, and are not current risk assessments.
+Public access does not by itself grant redistribution rights, and third-party
+issuer filings are not necessarily US-government-authored works. No project
+license overrides the rights or terms applicable to the original material.
+Source URLs and capture provenance are recorded in fixtures and source adapters.
+Review redistribution rights for the intended publication; keep runtime research
+captures and private datasets out of Git.

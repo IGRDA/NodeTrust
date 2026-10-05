@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0.0",
+  "scenario_id": "10000000-0000-4000-8000-000000000032",
+  "scenario_version": "m1-one-day-v1",
+  "scenario_digest": "791322f17e823c03252d1cc390c689557a12a4b0dc38ca16bff941402da18c82",
+  "simulated_date": "2026-06-01",
+  "world_clock": {
+    "schema_version": "1.0.0",
+    "mode": "synthetic",
+    "as_of": "2026-06-01T23:59:59Z",
+    "seed": 104729,
+    "provenance": {
+      "kind": "scenario",
+      "reference": "10000000-0000-4000-8000-000000000032",
+      "version": "m1-one-day-v1"
+    }
+  },
+  "source_snapshot": {
+    "schema_version": "1.0.0",
+    "snapshot_id": "20000000-0000-4000-8000-000000000032",
+    "snapshot_version": "m1-synthetic-snapshot-v1",
+    "sha256": "149acb68dbaf7358f3ffbe16e6eac481fe7eeb6cef0fd1aa840f6bbb62c85cb7",
+    "generated_at": "2026-05-31T12:00:00Z",
+    "source_ids": [
+      "30000000-0000-4000-8000-000000000032"
+    ],
+    "document_version_ids": [
+      "40000000-0000-4000-8000-000000000032"
+    ]
+  },
+  "entities": [
+    {
+      "entity_id": "50000000-0000-4000-8000-000000000032",
+      "fixture_ref": "entities/fictional-acme.json",
+      "fixture_sha256": "b8dbe9d1940df450f1799fb36f4d5c5c0d4b7a6709aabe30f0977ea1f2020b26",
+      "fictional": true
+    }
+  ],
+  "injections": [
+    {
+      "injection_id": "60000000-0000-4000-8000-000000000032",
+      "sequence": 0,
+      "kind": "ownership_threshold_crossing",
+      "occurs_at": "2026-06-01T09:30:00Z",
+      "affected_entity_ids": [
+        "50000000-0000-4000-8000-000000000032"
+      ],
+      "document_version_ids": [
+        "40000000-0000-4000-8000-000000000032"
+      ],
+      "fixture_sha256": "149acb68dbaf7358f3ffbe16e6eac481fe7eeb6cef0fd1aa840f6bbb62c85cb7"
+    }
+  ],
+  "expected_label_source": {
+    "kind": "synthetic_oracle",
+    "artifact_id": "70000000-0000-4000-8000-000000000032",
+    "schema_version": "1.0.0",
+    "sha256": "891895c139df6b8b63d105254581c50520db9d5e89dcbbbf8443ff1272c5e0a8",
+    "access_scope": "evaluator_only"
+  }
+}

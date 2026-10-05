@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/entity.schema.json",
+  "title": "Entity",
+  "description": "CTR-001. Something in the world with an identity we track. See DOM-001.",
+  "type": "object",
+  "required": ["internal_id", "type", "identity_state", "created_from"],
+  "additionalProperties": false,
+  "properties": {
+    "internal_id":    { "type": "string", "format": "uuid", "description": "Immutable. Never a name, never a source id." },
+    "type":           { "type": "string", "enum": ["Company", "Person", "Address", "BankAccount", "PhoneNumber", "RegistrationId", "RiskTopic", "Jurisdiction", "CompanyGroup"] },
+    "identity_state": { "type": "string", "enum": ["resolved", "candidate", "placeholder"],
+                        "description": "DOM-001. 'placeholder' = we know a party exists but cannot name it. It is not a null and not a guess." },
+    "placeholder_description": { "type": ["string", "null"],
+                        "description": "Required when identity_state is 'placeholder', e.g. 'Unidentified bank account at Banco Santander, Sao Paulo'." },
+    "display_label":  { "type": ["string", "null"], "description": "Convenience only. Aliases are the authoritative names." },
+    "created_from":   { "type": "string", "format": "date-time", "description": "Belief time opens." },
+    "created_to":     { "type": ["string", "null"], "format": "date-time" },
+    "merged_into":    { "type": ["string", "null"], "format": "uuid",
+                        "description": "INV-055: a merge is reversible; both prior identities are retained." },
+    "attributes": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "jurisdiction":     { "type": ["string", "null"] },
+        "entity_form":      { "type": ["string", "null"], "description": "LLC, AO, OOO, JSC, PLC..." },
+        "date_founded":     { "type": ["string", "null"], "format": "date" },
+        "date_unknown_reason": { "type": ["string", "null"] },
+        "sector":           { "type": ["string", "null"] }
+      }
+    },
+    "attribute_evidence": {
+      "type": "object", "additionalProperties": { "type": "string", "format": "uuid" },
+      "description": "INV-002: attribute name -> evidence id. Anything not self-evident carries provenance."
+    }
+  },
+  "allOf": [
+    {
+      "if":   { "properties": { "identity_state": { "const": "placeholder" } } },
+      "then": { "required": ["placeholder_description"] }
+    }
+  ]
+}

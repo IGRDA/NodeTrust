@@ -1,0 +1,1109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/recovery_checkpoint.schema.json",
+  "title": "RecoveryCheckpoint",
+  "description": "A closed manifest of the evidence required to verify or invalidate a recoverable completed-run checkpoint. Runtime and database annotations verify claims that JSON Schema cannot observe.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "checkpoint_id",
+    "recovery_manifest_artifact_id",
+    "run_id",
+    "config_hash",
+    "run_envelope_schema_version",
+    "database_schema_version",
+    "migration",
+    "world_clock",
+    "source_snapshot",
+    "archive",
+    "artifact_root",
+    "outbox_high_water_mark",
+    "deletion_control",
+    "failure_domain",
+    "cloud_publication",
+    "copy_verification",
+    "compatibility_verification",
+    "restore_verification",
+    "publication",
+    "verification",
+    "status",
+    "restorable",
+    "invalidation",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "#/$defs/semanticVersion"
+    },
+    "checkpoint_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "recovery_manifest_artifact_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "run_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "config_hash": {
+      "$ref": "#/$defs/sha256Digest"
+    },
+    "run_envelope_schema_version": {
+      "$ref": "#/$defs/semanticVersion"
+    },
+    "database_schema_version": {
+      "$ref": "#/$defs/semanticVersion"
+    },
+    "migration": {
+      "$ref": "#/$defs/migration"
+    },
+    "world_clock": {
+      "$ref": "#/$defs/worldClock"
+    },
+    "source_snapshot": {
+      "$ref": "#/$defs/sourceSnapshot"
+    },
+    "archive": {
+      "$ref": "#/$defs/archive"
+    },
+    "artifact_root": {
+      "$ref": "#/$defs/artifactRoot"
+    },
+    "outbox_high_water_mark": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "deletion_control": {
+      "$ref": "#/$defs/deletionControl"
+    },
+    "failure_domain": {
+      "$ref": "#/$defs/failureDomain"
+    },
+    "cloud_publication": {
+      "$ref": "#/$defs/cloudPublication"
+    },
+    "copy_verification": {
+      "$ref": "#/$defs/copyVerification"
+    },
+    "compatibility_verification": {
+      "$ref": "#/$defs/compatibilityVerification"
+    },
+    "restore_verification": {
+      "$ref": "#/$defs/restoreVerification"
+    },
+    "publication": {
+      "$ref": "#/$defs/publication"
+    },
+    "verification": {
+      "$ref": "#/$defs/verification"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "invalidated"
+      ]
+    },
+    "restorable": {
+      "type": "boolean"
+    },
+    "invalidation": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/invalidation"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "#/$defs/dateTime"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36
+    },
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "semanticVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "minLength": 5,
+      "maxLength": 128
+    },
+    "nonBlank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "\\S"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:[Zz]|[+-]\\d{2}:\\d{2})$"
+    },
+    "citationTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "migration_set_id",
+        "head_revision",
+        "digest_algorithm",
+        "digest"
+      ],
+      "properties": {
+        "migration_set_id": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "head_revision": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256Digest"
+        }
+      }
+    },
+    "worldClock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "world_clock_id",
+        "mode",
+        "digest_algorithm",
+        "digest",
+        "as_of"
+      ],
+      "properties": {
+        "world_clock_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "live",
+            "replay",
+            "synthetic"
+          ]
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "as_of": {
+          "$ref": "#/$defs/citationTimestamp"
+        }
+      }
+    },
+    "sourceSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_snapshot_id",
+        "digest_algorithm",
+        "digest"
+      ],
+      "properties": {
+        "source_snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256Digest"
+        }
+      }
+    },
+    "archive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "archive_id",
+        "format",
+        "media_type",
+        "postgresql_version",
+        "digest_algorithm",
+        "digest",
+        "size_bytes",
+        "created_at",
+        "included_run_id",
+        "included_run_state",
+        "included_outbox_high_water_mark"
+      ],
+      "properties": {
+        "archive_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "format": {
+          "const": "postgresql_custom"
+        },
+        "media_type": {
+          "const": "application/x-postgresql-custom-dump"
+        },
+        "postgresql_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$",
+          "maxLength": 32
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "size_bytes": {
+          "$ref": "#/$defs/positiveSize"
+        },
+        "created_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "included_run_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "included_run_state": {
+          "const": "checkpointing"
+        },
+        "included_outbox_high_water_mark": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        }
+      }
+    },
+    "positiveSize": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1099511627776
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "artifact_type",
+        "artifact_id",
+        "digest_algorithm",
+        "digest",
+        "size_bytes"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "artifact_type": {
+          "type": "string",
+          "enum": [
+            "run_config",
+            "world_clock",
+            "source_snapshot",
+            "document",
+            "evidence",
+            "claimset",
+            "response_recording",
+            "trace_summary",
+            "semantic_artifact",
+            "deletion_manifest",
+            "deletion_catalog"
+          ]
+        },
+        "artifact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "size_bytes": {
+          "$ref": "#/$defs/positiveSize"
+        }
+      }
+    },
+    "artifactRoot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_root_id",
+        "storage_semantics",
+        "digest_algorithm",
+        "root_digest",
+        "artifact_count",
+        "total_size_bytes",
+        "required_artifact_ids",
+        "artifacts",
+        "closed_at"
+      ],
+      "properties": {
+        "artifact_root_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "storage_semantics": {
+          "const": "immutable_content_addressed"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "root_digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "artifact_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "total_size_bytes": {
+          "$ref": "#/$defs/positiveSize"
+        },
+        "required_artifact_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/artifact"
+          }
+        },
+        "closed_at": {
+          "$ref": "#/$defs/dateTime"
+        }
+      }
+    },
+    "deletionControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deletion_manifest_id",
+        "deletion_manifest_digest",
+        "deletion_catalog_id",
+        "deletion_catalog_digest",
+        "catalog_schema_version"
+      ],
+      "properties": {
+        "deletion_manifest_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deletion_manifest_digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "deletion_catalog_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deletion_catalog_digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "catalog_schema_version": {
+          "$ref": "#/$defs/semanticVersion"
+        }
+      }
+    },
+    "storeIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "physical_store_id",
+        "identity_basis",
+        "medium_kind"
+      ],
+      "properties": {
+        "physical_store_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "identity_basis": {
+          "type": "string",
+          "enum": [
+            "os_physical_store_id",
+            "hardware_device_id"
+          ]
+        },
+        "medium_kind": {
+          "const": "internal_disk"
+        }
+      }
+    },
+    "encryptionClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "scheme",
+        "encryption_id"
+      ],
+      "properties": {
+        "status": {
+          "const": "verified"
+        },
+        "scheme": {
+          "type": "string",
+          "enum": [
+            "apfs_encrypted",
+            "luks2",
+            "bitlocker",
+            "filevault"
+          ]
+        },
+        "encryption_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S",
+          "not": {
+            "enum": [
+              "0",
+              "00000000",
+              "none",
+              "unknown",
+              "unencrypted"
+            ]
+          }
+        }
+      }
+    },
+    "recoveryStore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "physical_store_id",
+        "identity_basis",
+        "medium_kind",
+        "encryption"
+      ],
+      "properties": {
+        "physical_store_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "identity_basis": {
+          "type": "string",
+          "enum": [
+            "os_physical_store_id",
+            "hardware_device_id"
+          ]
+        },
+        "medium_kind": {
+          "const": "external_local_medium"
+        },
+        "encryption": {
+          "$ref": "#/$defs/encryptionClaim"
+        }
+      }
+    },
+    "preflight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "checked_at",
+        "physical_store_identity_verified",
+        "encryption_verified",
+        "capacity_sufficient"
+      ],
+      "properties": {
+        "status": {
+          "const": "verified"
+        },
+        "checked_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "physical_store_identity_verified": {
+          "const": true
+        },
+        "encryption_verified": {
+          "const": true
+        },
+        "capacity_sufficient": {
+          "const": true
+        }
+      }
+    },
+    "failureDomain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "covered_failures",
+        "gcs_target"
+      ],
+      "properties": {
+        "kind": {
+          "const": "gcs_primary_recovery"
+        },
+        "covered_failures": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "process_or_container_failure",
+              "postgresql_or_colima_volume_loss",
+              "primary_host_disk_loss"
+            ]
+          },
+          "allOf": [
+            {
+              "contains": {
+                "const": "process_or_container_failure"
+              }
+            },
+            {
+              "contains": {
+                "const": "postgresql_or_colima_volume_loss"
+              }
+            },
+            {
+              "contains": {
+                "const": "primary_host_disk_loss"
+              }
+            }
+          ]
+        },
+        "gcs_target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "project_id",
+            "bucket_name",
+            "location",
+            "public_access_prevention",
+            "uniform_bucket_level_access",
+            "versioning_enabled",
+            "encryption_scheme"
+          ],
+          "properties": {
+            "project_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z][a-z0-9-]{4,62}$" },
+            "bucket_name": { "type": "string", "minLength": 3, "maxLength": 222, "pattern": "^[a-z0-9][a-z0-9._-]*[a-z0-9]$" },
+            "location": { "const": "EU" },
+            "public_access_prevention": { "const": true },
+            "uniform_bucket_level_access": { "const": true },
+            "versioning_enabled": { "const": true },
+            "encryption_scheme": { "const": "google_managed" }
+          }
+        }
+      }
+    },
+    "cloudPublication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content_objects", "manifest_object_name", "manifest_generation", "manifest_published_last"],
+      "properties": {
+        "content_objects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["object_name", "generation", "sha256", "size_bytes", "read_back_verified"],
+            "properties": {
+              "object_name": { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^checkpoints/[^/]+/content/.+$" },
+              "generation": { "type": "integer", "minimum": 1 },
+              "sha256": { "$ref": "#/$defs/sha256Digest" },
+              "size_bytes": { "type": "integer", "minimum": 1 },
+              "read_back_verified": { "const": true }
+            }
+          }
+        },
+        "manifest_object_name": { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^checkpoints/[^/]+/manifest\\.json$" },
+        "manifest_generation": { "type": "integer", "minimum": 1 },
+        "manifest_published_last": { "const": true }
+      }
+    },
+    "copyProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_id",
+        "expected_digest",
+        "read_back_digest",
+        "expected_size_bytes",
+        "read_back_size_bytes",
+        "result"
+      ],
+      "properties": {
+        "object_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "expected_digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "read_back_digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "expected_size_bytes": {
+          "$ref": "#/$defs/positiveSize"
+        },
+        "read_back_size_bytes": {
+          "$ref": "#/$defs/positiveSize"
+        },
+        "result": {
+          "const": "match"
+        }
+      }
+    },
+    "copyVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "copy_started_at",
+        "copy_completed_at",
+        "read_back_verified_at",
+        "archive",
+        "artifact_root",
+        "artifacts"
+      ],
+      "properties": {
+        "status": {
+          "const": "verified"
+        },
+        "copy_started_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "copy_completed_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "read_back_verified_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "archive": {
+          "$ref": "#/$defs/copyProof"
+        },
+        "artifact_root": {
+          "$ref": "#/$defs/copyProof"
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100000,
+          "items": {
+            "$ref": "#/$defs/copyProof"
+          }
+        }
+      }
+    },
+    "compatibilityVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "verified_at",
+        "contract_schema_compatible",
+        "database_schema_compatible",
+        "migration_set_compatible",
+        "run_config_compatible",
+        "postgresql_version_compatible"
+      ],
+      "properties": {
+        "status": {
+          "const": "verified"
+        },
+        "verified_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "contract_schema_compatible": {
+          "const": true
+        },
+        "database_schema_compatible": {
+          "const": true
+        },
+        "migration_set_compatible": {
+          "const": true
+        },
+        "run_config_compatible": {
+          "const": true
+        },
+        "postgresql_version_compatible": {
+          "const": true
+        }
+      }
+    },
+    "graphRebuild": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_event_id",
+        "through_event_id",
+        "semantic_equality_verified"
+      ],
+      "properties": {
+        "start_event_id": {
+          "const": 0
+        },
+        "through_event_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "semantic_equality_verified": {
+          "const": true
+        }
+      }
+    },
+    "restoreVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "verified_at",
+        "archive_restore_verified",
+        "artifact_restore_verified",
+        "deletion_catalog_verified",
+        "outbox_position_verified",
+        "fact_evidence_digests_verified",
+        "graph_rebuild"
+      ],
+      "properties": {
+        "status": {
+          "const": "verified"
+        },
+        "verified_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "archive_restore_verified": {
+          "const": true
+        },
+        "artifact_restore_verified": {
+          "const": true
+        },
+        "deletion_catalog_verified": {
+          "const": true
+        },
+        "outbox_position_verified": {
+          "const": true
+        },
+        "fact_evidence_digests_verified": {
+          "const": true
+        },
+        "graph_rebuild": {
+          "$ref": "#/$defs/graphRebuild"
+        }
+      }
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "method",
+        "manifest_digest_algorithm",
+        "manifest_digest",
+        "manifest_staged_at",
+        "manifest_closed_at",
+        "content_directory_synced_at",
+        "manifest_published_at",
+        "manifest_directory_synced_at",
+        "content_publication_sequence",
+        "manifest_publication_sequence",
+        "manifest_published_last"
+      ],
+      "properties": {
+        "status": {
+          "const": "published"
+        },
+        "method": {
+          "const": "conditional_create"
+        },
+        "manifest_digest_algorithm": {
+          "const": "sha256"
+        },
+        "manifest_digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "manifest_staged_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "manifest_closed_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "content_directory_synced_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "manifest_published_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "manifest_directory_synced_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "content_publication_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "manifest_publication_sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "manifest_published_last": {
+          "const": true
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "verified_at",
+        "archive_verified",
+        "artifact_manifest_verified",
+        "second_medium_verified",
+        "read_back_verified",
+        "compatibility_verified",
+        "restore_verified"
+      ],
+      "properties": {
+        "status": {
+          "const": "verified"
+        },
+        "verified_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "archive_verified": {
+          "const": true
+        },
+        "artifact_manifest_verified": {
+          "const": true
+        },
+        "second_medium_verified": {
+          "const": true
+        },
+        "read_back_verified": {
+          "const": true
+        },
+        "compatibility_verified": {
+          "const": true
+        },
+        "restore_verified": {
+          "const": true
+        }
+      }
+    },
+    "nextOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "description",
+        "requires_authorization"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "publish_clean_checkpoint",
+            "inspect_artifact",
+            "repair_checkpoint",
+            "remediate_compatibility",
+            "replace_recovery_medium"
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "requires_authorization": {
+          "type": "boolean"
+        }
+      }
+    },
+    "invalidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "code",
+        "detail",
+        "invalidated_at",
+        "next_options"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "governed_deletion",
+            "artifact_integrity_failed",
+            "archive_integrity_failed",
+            "compatibility_failed",
+            "recovery_medium_failed"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{0,127}$",
+          "maxLength": 128
+        },
+        "detail": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "invalidated_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "deletion_manifest_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "authority_reference": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "next_options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/nextOption"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "governed_deletion"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "required": [
+              "deletion_manifest_id",
+              "authority_reference"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "restorable": {
+            "const": true
+          },
+          "invalidation": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "restorable": {
+            "const": false
+          },
+          "invalidation": {
+            "$ref": "#/$defs/invalidation"
+          }
+        }
+      }
+    }
+  ],
+  "x-nodetrust-runtime-constraints": [
+    {
+      "operation": "complete_artifact_manifest",
+      "expected_ids": "artifact_root.required_artifact_ids",
+      "entries": "artifact_root.artifacts",
+      "declared_count": "artifact_root.artifact_count",
+      "order": "sequence_ascending_contiguous",
+      "closure_over": "all_run_referenced_artifacts"
+    },
+    {
+      "operation": "read_back_digest_and_size_equal",
+      "archive": "archive",
+      "artifact_root": "artifact_root",
+      "proof": "copy_verification"
+    },
+    {
+      "operation": "equal",
+      "left": "archive.included_outbox_high_water_mark",
+      "right": "outbox_high_water_mark"
+    },
+    {
+      "operation": "manifest_published_last_conditionally",
+      "publication": "publication",
+      "method": "conditional_create",
+      "directory_sync_required": true
+    },
+    {
+      "operation": "restore_compatibility_verified",
+      "compatibility": "compatibility_verification",
+      "restore": "restore_verification"
+    },
+    {
+      "operation": "deletion_manifest_invalidates_checkpoint",
+      "checkpoint_status": "status",
+      "invalidation": "invalidation",
+      "deletion_control": "deletion_control"
+    },
+    {
+      "operation": "graph_rebuild_from_event_zero",
+      "start_event": "restore_verification.graph_rebuild.start_event_id",
+      "high_water_mark": "outbox_high_water_mark",
+      "proof": "restore_verification.graph_rebuild.semantic_equality_verified"
+    }
+  ],
+  "x-nodetrust-database-constraints": [
+    {
+      "operation": "completed_run_requires_verified_published_checkpoint",
+      "run_id": "run_id",
+      "checkpoint_id": "checkpoint_id",
+      "checkpoint_status": "status",
+      "publication_status": "publication.status",
+      "verification_status": "verification.status",
+      "transition": "checkpointing_to_completed",
+      "enforced_by": "security_definer_state_transition"
+    }
+  ]
+}

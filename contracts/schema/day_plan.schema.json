@@ -1,0 +1,712 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/day_plan.schema.json",
+  "title": "DayPlanOrResult",
+  "description": "Closed tagged records for one bounded actor-owned orchestration day and its explicit state result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document_type",
+    "schema_version",
+    "day_plan_id",
+    "run_id",
+    "config_hash",
+    "plan_date",
+    "world_clock",
+    "actors",
+    "tasks",
+    "budget",
+    "semaphores",
+    "status"
+  ],
+  "properties": {
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "DAY_PLAN",
+        "DAY_RESULT"
+      ]
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "day_plan_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "day_result_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "run_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "config_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "plan_date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "world_clock": {
+      "$ref": "https://nodetrust.local/schema/world_clock.schema.json"
+    },
+    "actors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/actor"
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/taskReference"
+      }
+    },
+    "budget": {
+      "$ref": "#/$defs/budget"
+    },
+    "semaphores": {
+      "$ref": "#/$defs/semaphores"
+    },
+    "status": {
+      "$ref": "#/$defs/status"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "document_type": {
+          "const": "DAY_PLAN"
+        },
+        "status": {
+          "properties": {
+            "state": {
+              "const": "PLANNED"
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      },
+      "not": {
+        "required": [
+          "day_result_id"
+        ]
+      },
+      "required": [
+        "document_type",
+        "status"
+      ]
+    },
+    {
+      "properties": {
+        "document_type": {
+          "const": "DAY_RESULT"
+        },
+        "status": {
+          "properties": {
+            "state": {
+              "enum": [
+                "RUNNING",
+                "PARTIAL",
+                "INTERRUPTED",
+                "CHECKPOINTING",
+                "COMPLETED"
+              ]
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      },
+      "required": [
+        "document_type",
+        "day_result_id",
+        "status"
+      ]
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "nonBlank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "\\S"
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor_id",
+        "actor_type",
+        "aggregate_id",
+        "max_in_flight"
+      ],
+      "properties": {
+        "actor_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "actor_type": {
+          "const": "entity"
+        },
+        "aggregate_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "max_in_flight": {
+          "const": 1
+        }
+      }
+    },
+    "taskReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ordinal",
+        "task_type",
+        "task_schema",
+        "task_id",
+        "owner_actor_id",
+        "aggregate_id"
+      ],
+      "properties": {
+        "ordinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "task_type": {
+          "const": "research_task"
+        },
+        "task_schema": {
+          "const": "https://nodetrust.local/schema/research_task.schema.json"
+        },
+        "task_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "owner_actor_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "aggregate_id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "allocatedBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_requests",
+        "model_requests",
+        "tokens",
+        "cost_microusd",
+        "wall_seconds"
+      ],
+      "properties": {
+        "source_requests": {
+          "$ref": "#/$defs/positiveBudget"
+        },
+        "model_requests": {
+          "$ref": "#/$defs/positiveBudget"
+        },
+        "tokens": {
+          "$ref": "#/$defs/positiveBudget"
+        },
+        "cost_microusd": {
+          "$ref": "#/$defs/positiveBudget"
+        },
+        "wall_seconds": {
+          "$ref": "#/$defs/positiveBudget"
+        }
+      }
+    },
+    "usedBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_requests",
+        "model_requests",
+        "tokens",
+        "cost_microusd",
+        "wall_seconds"
+      ],
+      "properties": {
+        "source_requests": {
+          "$ref": "#/$defs/nonNegativeBudget"
+        },
+        "model_requests": {
+          "$ref": "#/$defs/nonNegativeBudget"
+        },
+        "tokens": {
+          "$ref": "#/$defs/nonNegativeBudget"
+        },
+        "cost_microusd": {
+          "$ref": "#/$defs/nonNegativeBudget"
+        },
+        "wall_seconds": {
+          "$ref": "#/$defs/nonNegativeBudget"
+        }
+      }
+    },
+    "positiveBudget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854775807
+    },
+    "nonNegativeBudget": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allocated",
+        "consumed",
+        "remaining"
+      ],
+      "properties": {
+        "allocated": {
+          "$ref": "#/$defs/allocatedBudget"
+        },
+        "consumed": {
+          "$ref": "#/$defs/usedBudget"
+        },
+        "remaining": {
+          "$ref": "#/$defs/usedBudget"
+        }
+      }
+    },
+    "sourceSemaphore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_key",
+        "max_concurrency"
+      ],
+      "properties": {
+        "source_key": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "max_concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
+    },
+    "semaphores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "per_aggregate",
+        "global_research",
+        "model_calls",
+        "per_source"
+      ],
+      "properties": {
+        "per_aggregate": {
+          "const": 1
+        },
+        "global_research": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "model_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "per_source": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/sourceSemaphore"
+          }
+        }
+      }
+    },
+    "reason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "detail",
+        "retryable"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "budget_exhausted",
+            "process_failure"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192,
+          "pattern": "\\S"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "nextOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "detail"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "schedule_follow_up",
+            "resume_from_retained_inputs"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "recoveryCheckpointReference": {
+      "description": "A CTR-026 reference whose actual verification is checked outside this record.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checkpoint_id",
+        "verification_state"
+      ],
+      "properties": {
+        "checkpoint_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "verification_state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "verified"
+          ]
+        }
+      }
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "reason",
+        "next_options",
+        "recovery_checkpoint"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "PLANNED",
+            "RUNNING",
+            "PARTIAL",
+            "INTERRUPTED",
+            "CHECKPOINTING",
+            "COMPLETED"
+          ]
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/reason"
+            }
+          ]
+        },
+        "next_options": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/nextOption"
+          }
+        },
+        "recovery_checkpoint": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/recoveryCheckpointReference"
+            }
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "state": {
+              "const": "PLANNED"
+            },
+            "reason": {
+              "type": "null"
+            },
+            "next_options": {
+              "const": [],
+              "maxItems": 32
+            },
+            "recovery_checkpoint": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "state": {
+              "const": "RUNNING"
+            },
+            "reason": {
+              "type": "null"
+            },
+            "next_options": {
+              "const": [],
+              "maxItems": 32
+            },
+            "recovery_checkpoint": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "state": {
+              "const": "PARTIAL"
+            },
+            "reason": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "const": "budget_exhausted"
+                }
+              },
+              "required": [
+                "category"
+              ]
+            },
+            "next_options": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32
+            },
+            "recovery_checkpoint": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "state": {
+              "const": "INTERRUPTED"
+            },
+            "reason": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "const": "process_failure"
+                }
+              },
+              "required": [
+                "category"
+              ]
+            },
+            "next_options": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32
+            },
+            "recovery_checkpoint": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "state": {
+              "const": "CHECKPOINTING"
+            },
+            "reason": {
+              "type": "null"
+            },
+            "next_options": {
+              "const": [],
+              "maxItems": 32
+            },
+            "recovery_checkpoint": {
+              "type": "object",
+              "properties": {
+                "verification_state": {
+                  "const": "pending"
+                }
+              },
+              "required": [
+                "verification_state"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "state": {
+              "const": "COMPLETED"
+            },
+            "reason": {
+              "type": "null"
+            },
+            "next_options": {
+              "const": [],
+              "maxItems": 32
+            },
+            "recovery_checkpoint": {
+              "type": "object",
+              "properties": {
+                "verification_state": {
+                  "const": "verified"
+                }
+              },
+              "required": [
+                "verification_state"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "day-state-transition",
+      "operation": "allowed_transition",
+      "record_tag": "/document_type",
+      "state": "/status/state",
+      "stable_fields": [
+        "/day_plan_id",
+        "/run_id",
+        "/config_hash",
+        "/plan_date",
+        "/world_clock",
+        "/actors",
+        "/tasks",
+        "/budget/allocated",
+        "/semaphores"
+      ],
+      "transitions": {
+        "PLANNED": [
+          "RUNNING"
+        ],
+        "RUNNING": [
+          "PARTIAL",
+          "INTERRUPTED",
+          "CHECKPOINTING"
+        ],
+        "PARTIAL": [],
+        "INTERRUPTED": [],
+        "CHECKPOINTING": [
+          "INTERRUPTED",
+          "COMPLETED"
+        ],
+        "COMPLETED": []
+      }
+    },
+    {
+      "id": "one-actor-per-aggregate",
+      "operation": "owned_reference",
+      "owners": "/actors",
+      "owner_key": "actor_id",
+      "unique_owner_scope": "aggregate_id",
+      "references": "/tasks",
+      "reference_key": "owner_actor_id",
+      "same_field": "aggregate_id",
+      "max_in_flight_per_aggregate": 1
+    },
+    {
+      "id": "remaining-budget",
+      "operation": "componentwise_sum",
+      "total": "/budget/allocated",
+      "used": "/budget/consumed",
+      "remaining": "/budget/remaining",
+      "fields": [
+        "source_requests",
+        "model_requests",
+        "tokens",
+        "cost_microusd",
+        "wall_seconds"
+      ]
+    },
+    {
+      "id": "one-day-as-of",
+      "operation": "date_contains_datetime",
+      "date": "/plan_date",
+      "datetime": "/world_clock/as_of"
+    },
+    {
+      "id": "completed-requires-verified-recovery-checkpoint",
+      "operation": "verified_reference_required",
+      "when": {
+        "path": "/status/state",
+        "equals": "COMPLETED"
+      },
+      "reference": "/status/recovery_checkpoint/checkpoint_id",
+      "verification": "/status/recovery_checkpoint/verification_state",
+      "required_verification": "verified",
+      "target_contract": "CTR-026"
+    },
+    {
+      "id": "distinct-day-identities",
+      "operation": "all_distinct",
+      "paths": [
+        "/day_plan_id",
+        "/day_result_id",
+        "/run_id"
+      ],
+      "when_present": true
+    }
+  ],
+  "x-nodetrust-stable-ordering": [
+    {
+      "path": "/actors",
+      "key": "aggregate_id",
+      "key_type": "string"
+    },
+    {
+      "path": "/tasks",
+      "key": "ordinal",
+      "key_type": "integer"
+    },
+    {
+      "path": "/semaphores/per_source",
+      "key": "source_key",
+      "key_type": "string"
+    }
+  ]
+}

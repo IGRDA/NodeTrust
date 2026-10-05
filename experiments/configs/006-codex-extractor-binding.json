@@ -1,0 +1,22 @@
+{
+  "document_type": "runtime_binding",
+  "schema_version": "1.0.0",
+  "binding_id": "405f27fe64f6564c188ab66d602cba5912279af00ea40f5ea1e7bfe5f9949e68",
+  "config_hash": "dbcb6e0e9b8c864a56910a76ace9f92eba617f95f7d96c7b5db03888c5559e30",
+  "role": "extractor",
+  "provider": "openai",
+  "model": "gpt-5.6-luna",
+  "model_version": "2026-09-10",
+  "transport": {
+    "kind": "codex_cli",
+    "executable": "/opt/local/bin/codex",
+    "executable_version": "0.153.4",
+    "structured_output_mode": "output_schema",
+    "tool_policy": "forbid",
+    "timeout_seconds": 180,
+    "max_output_bytes": 1048576,
+    "request_limit": 10,
+    "token_limit": 4096
+  },
+  "fallback_policy": "forbid"
+}

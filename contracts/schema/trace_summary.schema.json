@@ -1,0 +1,734 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/trace_summary.schema.json",
+  "title": "TraceSummary",
+  "description": "A content-safe, role-scoped summary of one operational trace. Trace data is operational memory and cannot create or promote an accepted fact.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "trace_id",
+    "root_span_id",
+    "run_id",
+    "config_hash",
+    "sim_date",
+    "role",
+    "agent",
+    "entity_id",
+    "adapter",
+    "prompt_version",
+    "tool_name",
+    "started_at",
+    "ended_at",
+    "duration_ms",
+    "outcome",
+    "error",
+    "spans",
+    "usage",
+    "measurements",
+    "references"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "#/$defs/semantic_version"
+    },
+    "trace_id": {
+      "$ref": "#/$defs/trace_id"
+    },
+    "root_span_id": {
+      "$ref": "#/$defs/span_id"
+    },
+    "run_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "config_hash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "sim_date": {
+      "$ref": "#/$defs/sim_date"
+    },
+    "role": {
+      "$ref": "#/$defs/role"
+    },
+    "agent": {
+      "$ref": "#/$defs/agent"
+    },
+    "entity_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "adapter": {
+      "$ref": "#/$defs/safe_identifier"
+    },
+    "prompt_version": {
+      "$ref": "#/$defs/safe_identifier"
+    },
+    "tool_name": {
+      "$ref": "#/$defs/nullable_safe_identifier"
+    },
+    "started_at": {
+      "$ref": "#/$defs/rfc3339_timestamp"
+    },
+    "ended_at": {
+      "$ref": "#/$defs/rfc3339_timestamp"
+    },
+    "duration_ms": {
+      "$ref": "#/$defs/nonnegative_integer"
+    },
+    "outcome": {
+      "$ref": "#/$defs/outcome"
+    },
+    "error": {
+      "$ref": "#/$defs/nullable_error"
+    },
+    "spans": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/span_summary"
+      }
+    },
+    "usage": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/model_usage"
+      }
+    },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/measurement"
+      }
+    },
+    "references": {
+      "$ref": "#/$defs/references"
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/$defs/outcome_error_relation"
+    },
+    {
+      "$ref": "#/$defs/role_agent_relation"
+    }
+  ],
+  "x-nodetrust-stable-ordering": [
+    {
+      "path": "/spans",
+      "keys": [
+        "sequence"
+      ]
+    },
+    {
+      "path": "/usage",
+      "keys": [
+        "provider",
+        "model",
+        "model_version"
+      ]
+    },
+    {
+      "path": "/measurements",
+      "keys": [
+        "measurement_name",
+        "measurement_version"
+      ]
+    },
+    {
+      "path": "/references/source_ids",
+      "keys": [
+        "$value"
+      ]
+    },
+    {
+      "path": "/references/evidence_ids",
+      "keys": [
+        "$value"
+      ]
+    },
+    {
+      "path": "/references/artifact_ids",
+      "keys": [
+        "$value"
+      ]
+    }
+  ],
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "trace-query-caller-role",
+      "operation": "require_equal",
+      "left": "$query.role",
+      "right": "/role",
+      "on_mismatch": "deny",
+      "enforced_at": "TraceQuery.authorization"
+    },
+    {
+      "id": "trace-summary-semantic-redaction",
+      "operation": "allowlisted_summary_projection",
+      "forbidden_data_classes": [
+        "arbitrary_attributes",
+        "credentials",
+        "headers",
+        "prompt_content",
+        "completion_content",
+        "raw_source_content",
+        "sealed_labels",
+        "secrets"
+      ],
+      "on_detection": "reject",
+      "enforced_at": "TraceQuery.runtime_before_return"
+    },
+    {
+      "id": "span-summary-linkage",
+      "operation": "all_children_equal_parent",
+      "collection": "/spans",
+      "fields": [
+        "trace_id",
+        "run_id",
+        "config_hash",
+        "sim_date",
+        "role",
+        "agent",
+        "entity_id"
+      ],
+      "parent_paths": [
+        "/trace_id",
+        "/run_id",
+        "/config_hash",
+        "/sim_date",
+        "/role",
+        "/agent",
+        "/entity_id"
+      ],
+      "root_reference": "/root_span_id",
+      "child_id": "span_id",
+      "parent_reference": "parent_span_id",
+      "topology": "one_rooted_acyclic_tree"
+    },
+    {
+      "id": "trace-duration",
+      "operation": "duration_milliseconds",
+      "start": "/started_at",
+      "end": "/ended_at",
+      "duration": "/duration_ms",
+      "children": "/spans",
+      "children_within_summary_interval": true
+    },
+    {
+      "id": "model-usage-rollup",
+      "operation": "exact_grouped_sum",
+      "children": "/spans",
+      "result": "/usage",
+      "group_by": [
+        "provider",
+        "model",
+        "model_version"
+      ],
+      "count_as": "calls",
+      "sum": [
+        "tokens_in",
+        "tokens_out",
+        "cost_usd",
+        "latency_ms"
+      ]
+    },
+    {
+      "id": "trace-is-operational-memory",
+      "operation": "forbid_fact_promotion",
+      "accepted_fact_path": "normal_evidence_and_adjudication_path_only",
+      "enforced_at": "observability.runtime"
+    }
+  ],
+  "$defs": {
+    "semantic_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "trace_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "span_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sim_date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "rfc3339_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    "safe_identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    },
+    "nullable_safe_identifier": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/safe_identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "adjudicator",
+        "extractor",
+        "judge",
+        "planner",
+        "researcher",
+        "resolver"
+      ]
+    },
+    "agent": {
+      "type": "string",
+      "enum": [
+        "producer",
+        "committer"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "success",
+        "partial",
+        "failed"
+      ]
+    },
+    "nonnegative_integer": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "finite_nonnegative_number": {
+      "type": "number",
+      "minimum": 0,
+      "format": "finite-number"
+    },
+    "finite_number": {
+      "type": "number",
+      "format": "finite-number"
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "code",
+        "retryable",
+        "stage"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "artifact_integrity_failed",
+            "budget_exhausted",
+            "capability_denied",
+            "checkpoint_failed",
+            "commit_failed",
+            "configuration_invalid",
+            "model_failed",
+            "policy_rejected",
+            "projection_failed",
+            "recording_miss",
+            "source_refused"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$",
+          "maxLength": 128
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "adjudication",
+            "checkpoint",
+            "commit",
+            "extraction",
+            "planning",
+            "projection",
+            "recovery",
+            "replay",
+            "research",
+            "resolution",
+            "source"
+          ]
+        }
+      }
+    },
+    "nullable_error": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/error"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome_error_relation": {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "success"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "properties": {
+          "error": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "error": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+    "role_agent_relation": {
+      "if": {
+        "properties": {
+          "role": {
+            "enum": [
+              "planner",
+              "researcher",
+              "extractor"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "properties": {
+          "agent": {
+            "const": "producer"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "agent": {
+            "const": "committer"
+          }
+        }
+      }
+    },
+    "span_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "trace_id",
+        "span_id",
+        "parent_span_id",
+        "run_id",
+        "config_hash",
+        "sim_date",
+        "role",
+        "agent",
+        "entity_id",
+        "operation",
+        "adapter",
+        "provider",
+        "model",
+        "model_version",
+        "prompt_version",
+        "tool_name",
+        "tokens_in",
+        "tokens_out",
+        "cost_usd",
+        "latency_ms",
+        "started_at",
+        "ended_at",
+        "duration_ms",
+        "outcome",
+        "error"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/trace_id"
+        },
+        "span_id": {
+          "$ref": "#/$defs/span_id"
+        },
+        "parent_span_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "config_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sim_date": {
+          "$ref": "#/$defs/sim_date"
+        },
+        "role": {
+          "$ref": "#/$defs/role"
+        },
+        "agent": {
+          "$ref": "#/$defs/agent"
+        },
+        "entity_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "operation": {
+          "$ref": "#/$defs/safe_identifier"
+        },
+        "adapter": {
+          "$ref": "#/$defs/safe_identifier"
+        },
+        "provider": {
+          "$ref": "#/$defs/nullable_safe_identifier"
+        },
+        "model": {
+          "$ref": "#/$defs/nullable_safe_identifier"
+        },
+        "model_version": {
+          "$ref": "#/$defs/nullable_safe_identifier"
+        },
+        "prompt_version": {
+          "$ref": "#/$defs/nullable_safe_identifier"
+        },
+        "tool_name": {
+          "$ref": "#/$defs/nullable_safe_identifier"
+        },
+        "tokens_in": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "tokens_out": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "cost_usd": {
+          "$ref": "#/$defs/finite_nonnegative_number"
+        },
+        "latency_ms": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "started_at": {
+          "$ref": "#/$defs/rfc3339_timestamp"
+        },
+        "ended_at": {
+          "$ref": "#/$defs/rfc3339_timestamp"
+        },
+        "duration_ms": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "error": {
+          "$ref": "#/$defs/nullable_error"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/outcome_error_relation"
+        },
+        {
+          "$ref": "#/$defs/role_agent_relation"
+        },
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "provider": {
+                  "$ref": "#/$defs/safe_identifier"
+                },
+                "model": {
+                  "$ref": "#/$defs/safe_identifier"
+                },
+                "model_version": {
+                  "$ref": "#/$defs/safe_identifier"
+                },
+                "prompt_version": {
+                  "$ref": "#/$defs/safe_identifier"
+                }
+              }
+            },
+            {
+              "properties": {
+                "provider": {
+                  "type": "null"
+                },
+                "model": {
+                  "type": "null"
+                },
+                "model_version": {
+                  "type": "null"
+                },
+                "prompt_version": {
+                  "type": "null"
+                },
+                "tokens_in": {
+                  "const": 0
+                },
+                "tokens_out": {
+                  "const": 0
+                },
+                "cost_usd": {
+                  "const": 0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "model_usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "model",
+        "model_version",
+        "calls",
+        "tokens_in",
+        "tokens_out",
+        "cost_usd",
+        "latency_ms"
+      ],
+      "properties": {
+        "provider": {
+          "$ref": "#/$defs/safe_identifier"
+        },
+        "model": {
+          "$ref": "#/$defs/safe_identifier"
+        },
+        "model_version": {
+          "$ref": "#/$defs/safe_identifier"
+        },
+        "calls": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "tokens_in": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "tokens_out": {
+          "$ref": "#/$defs/nonnegative_integer"
+        },
+        "cost_usd": {
+          "$ref": "#/$defs/finite_nonnegative_number"
+        },
+        "latency_ms": {
+          "$ref": "#/$defs/nonnegative_integer"
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "measurement_name",
+        "measurement_version",
+        "tier",
+        "quadrant",
+        "value",
+        "unit",
+        "sample_count"
+      ],
+      "properties": {
+        "measurement_name": {
+          "$ref": "#/$defs/safe_identifier"
+        },
+        "measurement_version": {
+          "$ref": "#/$defs/semantic_version"
+        },
+        "tier": {
+          "type": "string",
+          "enum": [
+            "T0",
+            "T1",
+            "T2",
+            "T3"
+          ]
+        },
+        "quadrant": {
+          "type": "string",
+          "enum": [
+            "①",
+            "②",
+            "③",
+            "④"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/finite_number"
+        },
+        "unit": {
+          "$ref": "#/$defs/safe_identifier"
+        },
+        "sample_count": {
+          "$ref": "#/$defs/nonnegative_integer"
+        }
+      }
+    },
+    "references": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_ids",
+        "evidence_ids",
+        "artifact_ids"
+      ],
+      "properties": {
+        "source_ids": {
+          "$ref": "#/$defs/uuid_array"
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/uuid_array"
+        },
+        "artifact_ids": {
+          "$ref": "#/$defs/uuid_array"
+        }
+      }
+    },
+    "uuid_array": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/uuid"
+      }
+    }
+  }
+}

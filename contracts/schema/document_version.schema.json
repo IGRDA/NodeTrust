@@ -1,0 +1,381 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/document_version.schema.json",
+  "title": "DocumentVersion",
+  "description": "An immutable, content-addressed version of bytes retained through the Source port, with explicit source, retrieval, integrity, and temporal provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document_version_id",
+    "document_id",
+    "source_id",
+    "content_digest",
+    "blob_ref",
+    "retrieval_context",
+    "published_at",
+    "published_at_unknown_reason",
+    "fetched_at",
+    "valid_from",
+    "valid_to",
+    "valid_from_unknown_reason",
+    "recorded_from",
+    "recorded_to",
+    "media_type",
+    "charset",
+    "byte_size",
+    "parser_version",
+    "integrity"
+  ],
+  "properties": {
+    "document_version_id": {
+      "description": "Stable identity of this immutable content version.",
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36,
+      "readOnly": true
+    },
+    "document_id": {
+      "description": "Stable identity of the source item across corrected versions.",
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36,
+      "readOnly": true
+    },
+    "source_id": {
+      "description": "Identity of the approved Source that supplied the document.",
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36,
+      "readOnly": true
+    },
+    "content_digest": {
+      "description": "SHA-256 content address of the exact retained bytes.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "minLength": 71,
+      "maxLength": 71,
+      "readOnly": true
+    },
+    "blob_ref": {
+      "description": "Content-addressed reference to the retained immutable bytes.",
+      "type": "string",
+      "pattern": "^blob:sha256:[0-9a-f]{64}$",
+      "minLength": 76,
+      "maxLength": 76,
+      "readOnly": true
+    },
+    "retrieval_context": {
+      "description": "Closed provenance for the request admitted through the Source port.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_id",
+        "request_digest",
+        "mode",
+        "world_clock_as_of",
+        "locator",
+        "adapter_id",
+        "adapter_version",
+        "ingress_port"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "maxLength": 36
+        },
+        "request_digest": {
+          "description": "SHA-256 digest of the retrieval request projection.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "minLength": 71,
+          "maxLength": 71
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "live",
+            "replay",
+            "synthetic"
+          ]
+        },
+        "world_clock_as_of": {
+          "description": "WorldClock boundary against which availability was checked.",
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "locator": {
+          "description": "Canonical source-native locator used for retrieval.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "\\S"
+        },
+        "adapter_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        },
+        "adapter_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        },
+        "ingress_port": {
+          "description": "The only permitted document-ingress capability.",
+          "const": "Source"
+        }
+      }
+    },
+    "published_at": {
+      "description": "When the source published these bytes; null only with an explicit reason.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "published_at_unknown_reason": {
+      "description": "Why source publication time is unknown; null when published_at is known.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "\\S"
+    },
+    "fetched_at": {
+      "description": "When the Source port retrieved this exact version.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "valid_from": {
+      "description": "Source-supplied effective start, never inferred from fetched_at.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "valid_to": {
+      "description": "Source-supplied effective end; null denotes an open interval, not proof of continuation.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "valid_from_unknown_reason": {
+      "description": "Why the effective start is unknown; null when valid_from is known.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "\\S"
+    },
+    "recorded_from": {
+      "description": "When NodeTrust began recording this document version.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "recorded_to": {
+      "description": "When NodeTrust stopped recording this version as current; null while open.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "media_type": {
+      "type": "string",
+      "pattern": "^[^\\s/]+/[^\\s/]+$",
+      "maxLength": 255
+    },
+    "charset": {
+      "description": "Declared character encoding, or null for binary content.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S"
+    },
+    "byte_size": {
+      "description": "Size of the retained blob in bytes.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1099511627776
+    },
+    "parser_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S"
+    },
+    "integrity": {
+      "description": "Verification performed over the retained bytes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "verified_content_digest",
+        "verified_at",
+        "verifier_id"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "sha-256"
+        },
+        "verified_content_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "minLength": 71,
+          "maxLength": 71
+        },
+        "verified_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "verifier_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "published_at": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "published_at"
+        ]
+      },
+      "then": {
+        "properties": {
+          "published_at_unknown_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "published_at_unknown_reason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "valid_from": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "valid_from"
+        ]
+      },
+      "then": {
+        "properties": {
+          "valid_from_unknown_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "valid_from_unknown_reason": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "immutable-content-identity",
+      "operation": "immutable_after_publish",
+      "scope": "/",
+      "identity": [
+        "/document_version_id",
+        "/document_id",
+        "/source_id",
+        "/content_digest"
+      ],
+      "unique_tuple": [
+        "/document_id",
+        "/content_digest"
+      ]
+    },
+    {
+      "id": "blob-integrity",
+      "operation": "hash_retained_blob_and_compare",
+      "algorithm": "sha-256",
+      "blob": "/blob_ref",
+      "digest": "/content_digest",
+      "byte_size": "/byte_size",
+      "verified_digest": "/integrity/verified_content_digest"
+    },
+    {
+      "id": "temporal-order",
+      "operation": "interval_end_not_before_start",
+      "intervals": [
+        [
+          "/valid_from",
+          "/valid_to"
+        ],
+        [
+          "/recorded_from",
+          "/recorded_to"
+        ]
+      ]
+    },
+    {
+      "id": "source-world-clock-gate",
+      "operation": "published_not_after_as_of",
+      "published_at": "/published_at",
+      "as_of": "/retrieval_context/world_clock_as_of",
+      "mode": "/retrieval_context/mode",
+      "future_result": "reject",
+      "undated_replay": "reject"
+    },
+    {
+      "id": "INV-024",
+      "operation": "forbid_timestamp_derivation",
+      "source": "/fetched_at",
+      "target": "/valid_from"
+    },
+    {
+      "id": "INV-066",
+      "operation": "require_ingress_port",
+      "pointer": "/retrieval_context/ingress_port",
+      "value": "Source"
+    }
+  ]
+}

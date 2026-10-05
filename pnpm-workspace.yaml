@@ -1,0 +1,7 @@
+packages:
+  - "apps/web"
+
+engineStrict: true
+
+allowBuilds:
+  esbuild: true

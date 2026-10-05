@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/query_path.schema.json",
+  "title": "QueryPath",
+  "description": "CTR-018. Closed request/result boundary for an evidence-backed temporal path.",
+  "x-temporal-world": "world",
+  "x-temporal-belief": "belief",
+  "x-ambiguous-outcome": "ambiguous",
+  "x-cycle-outcome": "cycle_detected",
+  "type": "object",
+  "additionalProperties": false,
+  "x-nodetrust-enum-accessors": {
+    "path_outcomes": ["determinate", "ambiguous", "cycle_detected"]
+  },
+  "properties": {
+    "document_type": {"enum": ["PATH_REQUEST", "PATH_RESULT"]},
+    "schema_version": {"const": "1.0.0"},
+    "source_entity_ref": {"type": "string", "format": "uuid"},
+    "target_entity_ref": {"type": "string", "format": "uuid"},
+    "as_of": {"type": "string", "format": "date-time"},
+    "temporal_view": {"enum": ["world", "belief"]},
+    "outcome": {"enum": ["determinate", "ambiguous", "cycle_detected"]},
+    "ordered_hops": {"type": "array", "items": {"$ref": "#/$defs/hop"}},
+    "weakest_hop": {"type": ["integer", "null"], "minimum": 0},
+    "exposure_derivation": {"$ref": "#/$defs/exposure_derivation"},
+    "ambiguities": {"type": "array", "items": {"type": "string"}},
+    "cycle": {"type": ["object", "null"]}
+  },
+  "oneOf": [
+    {"$ref": "#/$defs/request"},
+    {"$ref": "#/$defs/result"}
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_type", "schema_version", "source_entity_ref", "target_entity_ref", "as_of", "temporal_view"],
+      "properties": {
+        "document_type": {"const": "PATH_REQUEST"},
+        "schema_version": {"const": "1.0.0"},
+        "source_entity_ref": {"type": "string", "format": "uuid"},
+        "target_entity_ref": {"type": "string", "format": "uuid"},
+        "as_of": {"type": "string", "format": "date-time"},
+        "temporal_view": {"enum": ["world", "belief"]}
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_type", "schema_version", "outcome", "ordered_hops", "weakest_hop", "exposure_derivation", "ambiguities", "cycle"],
+      "properties": {
+        "document_type": {"const": "PATH_RESULT"},
+        "schema_version": {"const": "1.0.0"},
+        "outcome": {"enum": ["determinate", "ambiguous", "cycle_detected"]},
+        "ordered_hops": {"type": "array", "items": {"$ref": "#/$defs/hop"}},
+        "weakest_hop": {"type": ["integer", "null"], "minimum": 0},
+        "exposure_derivation": {"$ref": "#/$defs/exposure_derivation"},
+        "ambiguities": {"type": "array", "items": {"type": "string"}},
+        "cycle": {"type": ["object", "null"]}
+      }
+    },
+    "hop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["predicate", "direction", "valid_from", "valid_to", "citation_chain"],
+      "properties": {
+        "predicate": {"type": "string"},
+        "direction": {"type": "string"},
+        "valid_from": {"type": ["string", "null"], "format": "date-time"},
+        "valid_to": {"type": ["string", "null"], "format": "date-time"},
+        "citation_chain": {"$ref": "https://nodetrust.local/schema/citation_chain.schema.json"}
+      }
+    },
+    "exposure_derivation": {
+      "type": "object",
+      "description": "CTR-018 / ADR-0057. Interval-safe exposure derived from the ordered accepted hops; unit shares, never a guessed point.",
+      "additionalProperties": false,
+      "required": ["lower", "upper", "status", "contributing_hop_refs"],
+      "properties": {
+        "lower": {"type": "number", "minimum": 0, "maximum": 1},
+        "upper": {"type": "number", "minimum": 0, "maximum": 1},
+        "status": {"enum": ["determinate", "indeterminate"]},
+        "contributing_hop_refs": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+        "reason": {"type": ["string", "null"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "indeterminate"}}, "required": ["status"]},
+          "then": {"required": ["reason"], "properties": {"reason": {"type": "string", "minLength": 1}}}
+        }
+      ]
+    }
+  }
+}

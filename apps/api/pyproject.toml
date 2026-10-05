@@ -1,0 +1,26 @@
+[project]
+name = "nodetrust-api"
+version = "0.1.0"
+description = "NodeTrust HTTP API"
+requires-python = "==3.12.13"
+dependencies = [
+  "fastapi==0.141.1",
+  "nodetrust-contracts-codegen==0.1.0",
+  "nodetrust-evals",
+  "nodetrust-graph-projection",
+  "nodetrust-models",
+  "nodetrust-observability",
+  "nodetrust-orchestration==0.1.0",
+  "nodetrust-sources==0.1.0",
+  "nodetrust-storage==0.1.0",
+  "uvicorn==0.52.4",
+]
+
+[project.scripts]
+nodetrust-api = "nodetrust_api.main:main"
+
+[tool.uv.sources]
+nodetrust-evals = { workspace = true }
+nodetrust-models = { workspace = true }
+nodetrust-graph-projection = { workspace = true }
+nodetrust-observability = { workspace = true }

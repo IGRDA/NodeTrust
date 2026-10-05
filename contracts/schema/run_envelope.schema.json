@@ -1,0 +1,1316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/run_envelope.schema.json",
+  "title": "RunEnvelope",
+  "description": "A unique immutable execution-attempt envelope. Deterministic equality is defined by its referenced SemanticArtifact, never by volatile attempt telemetry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "attempt_number",
+    "predecessor_run_id",
+    "config_hash",
+    "code_commit",
+    "execution",
+    "state",
+    "semantic_projection",
+    "source_snapshot",
+    "recording_sets",
+    "coverage",
+    "budget",
+    "artifacts",
+    "telemetry",
+    "started_at",
+    "finished_at",
+    "recorded_from",
+    "recorded_to"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "#/$defs/semanticVersion"
+    },
+    "run_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "attempt_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "predecessor_run_id": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/uuid"
+        }
+      ]
+    },
+    "config_hash": {
+      "$ref": "#/$defs/sha256Digest"
+    },
+    "code_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "minLength": 40,
+      "maxLength": 40
+    },
+    "execution": {
+      "$ref": "#/$defs/execution"
+    },
+    "state": {
+      "$ref": "#/$defs/runState"
+    },
+    "semantic_projection": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/semanticProjection"
+        }
+      ]
+    },
+    "source_snapshot": {
+      "$ref": "#/$defs/sourceSnapshot"
+    },
+    "recording_sets": {
+      "$ref": "#/$defs/recordingSets"
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "budget": {
+      "$ref": "#/$defs/budget"
+    },
+    "artifacts": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/artifactReference"
+      }
+    },
+    "telemetry": {
+      "$ref": "#/$defs/attemptTelemetry"
+    },
+    "started_at": {
+      "$ref": "#/$defs/nullableDateTime"
+    },
+    "finished_at": {
+      "$ref": "#/$defs/nullableDateTime"
+    },
+    "recorded_from": {
+      "$ref": "#/$defs/dateTime"
+    },
+    "recorded_to": {
+      "$ref": "#/$defs/nullableDateTime"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36
+    },
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "semanticVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "minLength": 5,
+      "maxLength": 128
+    },
+    "nonBlank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "\\S"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "nullableDateTime": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/dateTime"
+        }
+      ]
+    },
+    "execution": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "const": "live"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "const": "synthetic"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "capture_of"
+          ],
+          "properties": {
+            "mode": {
+              "const": "capture"
+            },
+            "capture_of": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "request_set_id",
+                "request_set_digest"
+              ],
+              "properties": {
+                "request_set_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "\\S"
+                },
+                "request_set_digest": {
+                  "$ref": "#/$defs/sha256Digest"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "replay_of",
+            "network_egress",
+            "exact_recording_lookup",
+            "live_fallback"
+          ],
+          "properties": {
+            "mode": {
+              "const": "replay"
+            },
+            "replay_of": {
+              "$ref": "#/$defs/uuid"
+            },
+            "network_egress": {
+              "const": "denied"
+            },
+            "exact_recording_lookup": {
+              "const": true
+            },
+            "live_fallback": {
+              "const": false
+            }
+          }
+        }
+      ]
+    },
+    "semanticProjection": {
+      "description": "Identity of the retained, versioned RFC 8785 outcome projection. Attempt-only data is intentionally unrepresentable here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projection_version",
+        "canonicalization",
+        "digest_algorithm",
+        "semantic_digest",
+        "artifact_id"
+      ],
+      "properties": {
+        "projection_version": {
+          "$ref": "#/$defs/semanticVersion"
+        },
+        "canonicalization": {
+          "const": "RFC8785"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "semantic_digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "artifact_id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "sourceSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshot_id",
+        "digest_algorithm",
+        "digest"
+      ],
+      "properties": {
+        "snapshot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256Digest"
+        }
+      }
+    },
+    "recordingSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recording_set_id",
+        "digest_algorithm",
+        "digest",
+        "recording_count"
+      ],
+      "properties": {
+        "recording_set_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "recording_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        }
+      }
+    },
+    "recordingSets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "model"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/recordingSet"
+        },
+        "model": {
+          "$ref": "#/$defs/recordingSet"
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "scope_total",
+        "checked",
+        "failed",
+        "unresolved",
+        "open_questions"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "not_started",
+            "in_progress",
+            "partial",
+            "incomplete",
+            "complete"
+          ]
+        },
+        "scope_total": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "checked": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "unresolved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "open_questions": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/nonBlank"
+          }
+        }
+      }
+    },
+    "budgetLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_tokens_in",
+        "max_tokens_out",
+        "max_cost_usd",
+        "max_tool_calls",
+        "max_wall_seconds",
+        "max_fetches_per_source"
+      ],
+      "properties": {
+        "max_tokens_in": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_tokens_out": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_cost_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "format": "finite-number"
+        },
+        "max_tool_calls": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_wall_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "format": "finite-number"
+        },
+        "max_fetches_per_source": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "budgetUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tokens_in",
+        "tokens_out",
+        "cost_usd",
+        "tool_calls",
+        "wall_seconds",
+        "peak_fetches_per_source"
+      ],
+      "properties": {
+        "tokens_in": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_out": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cost_usd": {
+          "type": "number",
+          "minimum": 0,
+          "format": "finite-number"
+        },
+        "tool_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wall_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "format": "finite-number"
+        },
+        "peak_fetches_per_source": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "limits",
+        "usage",
+        "status",
+        "exhausted_dimensions"
+      ],
+      "properties": {
+        "limits": {
+          "$ref": "#/$defs/budgetLimits"
+        },
+        "usage": {
+          "$ref": "#/$defs/budgetUsage"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "within_budget",
+            "exhausted"
+          ]
+        },
+        "exhausted_dimensions": {
+          "type": "array",
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "tokens_in",
+              "tokens_out",
+              "cost_usd",
+              "tool_calls",
+              "wall_seconds",
+              "peak_fetches_per_source"
+            ]
+          }
+        }
+      }
+    },
+    "artifactReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_type",
+        "artifact_id",
+        "digest_algorithm",
+        "digest",
+        "size_bytes"
+      ],
+      "properties": {
+        "artifact_type": {
+          "type": "string",
+          "enum": [
+            "semantic_artifact",
+            "recovery_manifest",
+            "claimset",
+            "coverage",
+            "score_report",
+            "graph_snapshot",
+            "trace_summary",
+            "recording_set",
+            "run_config",
+            "document",
+            "evidence"
+          ]
+        },
+        "artifact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1099511627776
+        }
+      }
+    },
+    "coverageImpact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "failed",
+        "unresolved"
+      ],
+      "properties": {
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "unresolved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        }
+      }
+    },
+    "nextOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "description",
+        "requires_authorization"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "authorized_capture",
+            "resume_next_run",
+            "inspect_artifact",
+            "retry",
+            "change_config",
+            "repair_checkpoint",
+            "investigate_source",
+            "reduce_scope",
+            "abort"
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "requires_authorization": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "authorized_capture"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "requires_authorization": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "code",
+        "stage",
+        "detail",
+        "retryable",
+        "coverage_impact",
+        "next_options"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "recording_miss",
+            "budget_exhausted",
+            "artifact_integrity_failed",
+            "source_refused",
+            "model_failed",
+            "policy_rejected",
+            "commit_failed",
+            "projection_failed",
+            "checkpoint_failed",
+            "configuration_invalid",
+            "capability_denied"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{0,127}$",
+          "maxLength": 128
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "planning",
+            "research",
+            "source",
+            "extraction",
+            "resolution",
+            "adjudication",
+            "commit",
+            "projection",
+            "checkpoint",
+            "replay",
+            "recovery"
+          ]
+        },
+        "detail": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "missing_request_hash": {
+          "$ref": "#/$defs/sha256Digest"
+        },
+        "coverage_impact": {
+          "$ref": "#/$defs/coverageImpact"
+        },
+        "next_options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/nextOption"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "recording_miss"
+              }
+            },
+            "required": [
+              "category"
+            ]
+          },
+          "then": {
+            "required": [
+              "missing_request_hash"
+            ],
+            "properties": {
+              "next_options": {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "action",
+                    "requires_authorization"
+                  ],
+                  "properties": {
+                    "action": {
+                      "const": "authorized_capture"
+                    },
+                    "requires_authorization": {
+                      "const": true
+                    }
+                  }
+                },
+                "minContains": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "failureList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/failure"
+      }
+    },
+    "checkpointVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checkpoint_id",
+        "recovery_manifest_artifact_id",
+        "verified_at",
+        "failure_domain",
+        "transaction_high_water_durable",
+        "artifact_digests_verified",
+        "postgres_archive_verified",
+        "closed_manifest_verified",
+        "target_verified",
+        "object_generations_verified",
+        "cloud_read_back_verified",
+        "manifest_published_last"
+      ],
+      "properties": {
+        "checkpoint_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "recovery_manifest_artifact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "verified_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "failure_domain": {
+          "const": "gcs_primary_recovery"
+        },
+        "transaction_high_water_durable": {
+          "const": true
+        },
+        "artifact_digests_verified": {
+          "const": true
+        },
+        "postgres_archive_verified": {
+          "const": true
+        },
+        "closed_manifest_verified": {
+          "const": true
+        },
+        "target_verified": {
+          "const": true
+        },
+        "object_generations_verified": {
+          "const": true
+        },
+        "cloud_read_back_verified": {
+          "const": true
+        },
+        "manifest_published_last": {
+          "const": true
+        }
+      }
+    },
+    "runState": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "const": "planned"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "const": "running"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "failures"
+          ],
+          "properties": {
+            "state": {
+              "const": "partial"
+            },
+            "failures": {
+              "$ref": "#/$defs/failureList"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "failures"
+          ],
+          "properties": {
+            "state": {
+              "const": "incomplete"
+            },
+            "failures": {
+              "$ref": "#/$defs/failureList"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "failures"
+          ],
+          "properties": {
+            "state": {
+              "const": "failed"
+            },
+            "failures": {
+              "$ref": "#/$defs/failureList"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "checkpoint_id",
+            "verification_state"
+          ],
+          "properties": {
+            "state": {
+              "const": "checkpointing"
+            },
+            "checkpoint_id": {
+              "$ref": "#/$defs/uuid"
+            },
+            "verification_state": {
+              "const": "pending"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "checkpoint_verification"
+          ],
+          "properties": {
+            "state": {
+              "const": "completed"
+            },
+            "checkpoint_verification": {
+              "$ref": "#/$defs/checkpointVerification"
+            }
+          }
+        }
+      ]
+    },
+    "attemptTelemetry": {
+      "description": "Attempt-only diagnostics excluded from the SemanticArtifact identity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trace_id",
+        "provider_request_ids",
+        "measured_cost_usd",
+        "measured_latency_ms"
+      ],
+      "properties": {
+        "trace_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$",
+          "minLength": 32,
+          "maxLength": 32
+        },
+        "provider_request_ids": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        },
+        "measured_cost_usd": {
+          "type": "number",
+          "minimum": 0,
+          "format": "finite-number"
+        },
+        "measured_latency_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "isPlanned": {
+      "properties": {
+        "state": {
+          "properties": {
+            "state": {
+              "const": "planned"
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "isRunning": {
+      "properties": {
+        "state": {
+          "properties": {
+            "state": {
+              "const": "running"
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "isPartial": {
+      "properties": {
+        "state": {
+          "properties": {
+            "state": {
+              "const": "partial"
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "isIncompleteOrFailed": {
+      "properties": {
+        "state": {
+          "properties": {
+            "state": {
+              "enum": [
+                "incomplete",
+                "failed"
+              ]
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "isCheckpointing": {
+      "properties": {
+        "state": {
+          "properties": {
+            "state": {
+              "const": "checkpointing"
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "isCompleted": {
+      "properties": {
+        "state": {
+          "properties": {
+            "state": {
+              "const": "completed"
+            }
+          },
+          "required": [
+            "state"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "attempt_number": {
+            "const": 1
+          }
+        },
+        "required": [
+          "attempt_number"
+        ]
+      },
+      "then": {
+        "properties": {
+          "predecessor_run_id": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "predecessor_run_id": {
+            "$ref": "#/$defs/uuid"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "$ref": "#/$defs/isPlanned"
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "status": {
+                "const": "not_started"
+              }
+            }
+          },
+          "semantic_projection": {
+            "type": "null"
+          },
+          "artifacts": {
+            "maxItems": 0
+          },
+          "started_at": {
+            "type": "null"
+          },
+          "finished_at": {
+            "type": "null"
+          },
+          "recorded_to": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "$ref": "#/$defs/isRunning"
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "status": {
+                "const": "in_progress"
+              }
+            }
+          },
+          "semantic_projection": {
+            "type": "null"
+          },
+          "artifacts": {
+            "maxItems": 0
+          },
+          "started_at": {
+            "$ref": "#/$defs/dateTime"
+          },
+          "finished_at": {
+            "type": "null"
+          },
+          "recorded_to": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "$ref": "#/$defs/isPartial"
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "status": {
+                "const": "partial"
+              }
+            }
+          },
+          "budget": {
+            "properties": {
+              "status": {
+                "const": "exhausted"
+              }
+            }
+          },
+          "semantic_projection": {
+            "$ref": "#/$defs/semanticProjection"
+          },
+          "artifacts": {
+            "minItems": 1
+          },
+          "started_at": {
+            "$ref": "#/$defs/dateTime"
+          },
+          "finished_at": {
+            "$ref": "#/$defs/dateTime"
+          },
+          "recorded_to": {
+            "$ref": "#/$defs/dateTime"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "$ref": "#/$defs/isIncompleteOrFailed"
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "status": {
+                "const": "incomplete"
+              }
+            }
+          },
+          "semantic_projection": {
+            "$ref": "#/$defs/semanticProjection"
+          },
+          "artifacts": {
+            "minItems": 1
+          },
+          "started_at": {
+            "$ref": "#/$defs/dateTime"
+          },
+          "finished_at": {
+            "$ref": "#/$defs/dateTime"
+          },
+          "recorded_to": {
+            "$ref": "#/$defs/dateTime"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "$ref": "#/$defs/isCheckpointing"
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "status": {
+                "const": "complete"
+              }
+            }
+          },
+          "semantic_projection": {
+            "$ref": "#/$defs/semanticProjection"
+          },
+          "artifacts": {
+            "minItems": 1
+          },
+          "started_at": {
+            "$ref": "#/$defs/dateTime"
+          },
+          "finished_at": {
+            "type": "null"
+          },
+          "recorded_to": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "$ref": "#/$defs/isCompleted"
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "status": {
+                "const": "complete"
+              }
+            }
+          },
+          "semantic_projection": {
+            "$ref": "#/$defs/semanticProjection"
+          },
+          "artifacts": {
+            "minItems": 2
+          },
+          "started_at": {
+            "$ref": "#/$defs/dateTime"
+          },
+          "finished_at": {
+            "$ref": "#/$defs/dateTime"
+          },
+          "recorded_to": {
+            "$ref": "#/$defs/dateTime"
+          }
+        }
+      }
+    }
+  ],
+  "x-nodetrust-coverage-accounting": true,
+  "x-nodetrust-budget-accounting": true,
+  "x-nodetrust-artifact-integrity": true,
+  "x-nodetrust-runtime-constraints": [
+    {
+      "operation": "canonical_json_sha256",
+      "source": "$",
+      "when": "state.state=completed",
+      "canonicalization": "RFC8785",
+      "digest_algorithm": "sha256",
+      "output_encoding": "sha256:<lowercase-hex>",
+      "target_contract": "CTR-034",
+      "target": "run.run_envelope_digest"
+    }
+  ],
+  "x-nodetrust-cross-field-constraints": [
+    {
+      "operation": "date_time_not_before",
+      "left": "finished_at",
+      "right": "started_at",
+      "when": "both_non_null"
+    },
+    {
+      "operation": "date_time_not_before",
+      "left": "recorded_to",
+      "right": "recorded_from",
+      "when": "both_non_null"
+    },
+    {
+      "operation": "not_equal",
+      "left": "run_id",
+      "right": "predecessor_run_id",
+      "when": "both_non_null"
+    },
+    {
+      "operation": "not_equal",
+      "left": "run_id",
+      "right": "execution.replay_of",
+      "when": "both_non_null"
+    }
+  ]
+}

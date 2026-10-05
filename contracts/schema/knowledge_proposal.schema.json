@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "$id": "https://nodetrust.local/schema/knowledge_proposal.schema.json",
+  "title": "KnowledgeProposal",
+  "properties": {
+    "run_id": {
+      "type": "string"
+    },
+    "proposal_hash": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "approved",
+        "queued",
+        "ingesting",
+        "committed",
+        "dismissed",
+        "cancelled",
+        "failed",
+        "preparing",
+        "prepared",
+        "confirming",
+        "undoing",
+        "undone",
+        "cancelling"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "statement": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "document_version_id": {
+            "type": "string"
+          },
+          "fetched_at": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ingestion_eligible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "statement",
+          "url",
+          "quote",
+          "document_version_id",
+          "fetched_at",
+          "published_at",
+          "ingestion_eligible"
+        ]
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ingestion_run_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rollback_plan": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string"
+    },
+    "transaction": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "batch_hash": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "graph_status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "synced",
+            "not_applicable"
+          ]
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "fact_id": {
+                "type": "string"
+              },
+              "subject_id": {
+                "type": "string"
+              },
+              "object_id": {
+                "type": "string"
+              },
+              "predicate": {
+                "type": "string"
+              },
+              "change_op": {
+                "type": "string"
+              },
+              "version_no": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "fact_id",
+              "subject_id",
+              "object_id",
+              "predicate",
+              "version_no"
+            ]
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "follow_up_count": {
+          "type": "integer"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "batch_hash",
+        "status",
+        "expires_at",
+        "graph_status",
+        "changes",
+        "decisions",
+        "follow_up_count"
+      ]
+    }
+  },
+  "required": [
+    "run_id",
+    "proposal_hash",
+    "status",
+    "findings",
+    "blockers",
+    "ingestion_run_id",
+    "rollback_plan",
+    "decision"
+  ]
+}

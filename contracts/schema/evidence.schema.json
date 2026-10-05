@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/evidence.schema.json",
+  "title": "EvidenceSpan",
+  "description": "CTR-006. Exact offsets into a preserved document version, supporting one claim. No accepted fact exists without one (DOM-004).",
+  "type": "object",
+  "required": [
+    "evidence_id",
+    "document_version_id",
+    "start_offset",
+    "end_offset",
+    "quoted_text",
+    "entailment"
+  ],
+  "additionalProperties": false,
+  "x-nodetrust-cross-field-constraints": [
+    {
+      "operation": "greater_than",
+      "left": "end_offset",
+      "right": "start_offset"
+    }
+  ],
+  "properties": {
+    "evidence_id": { "type": "string", "format": "uuid" },
+    "document_version_id": { "type": "string", "format": "uuid" },
+    "start_offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Character offset. Deterministic — produced by the NER/parse layer, not by a model (ADR-0019)."
+    },
+    "end_offset": { "type": "integer", "minimum": 0 },
+    "quoted_text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "INV-034: must match the preserved document version at the declared half-open offsets."
+    },
+    "original_language": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "BCP-47. Required and nonblank whenever translated evidence is present."
+    },
+    "original_script": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "ISO 15924, e.g. Cyrl, Hans, Latn. Required and nonblank whenever translated evidence is present."
+    },
+    "translated_text": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "translation_provenance": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["translator", "version", "at"],
+      "properties": {
+        "translator": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "at": { "type": "string", "format": "date-time" }
+      },
+      "description": "DOM-004: translation is provenance. The original is always retained so the judge can be run against either."
+    },
+    "entailment": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "judge_provider",
+        "judge_model",
+        "judge_prompt_version",
+        "judged_at",
+        "judged_against"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": ["entailed", "partially_entailed", "not_entailed"]
+        },
+        "unsupported_qualifiers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "judge_provider": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "readOnly": true,
+          "description": "Immutable provider identity used to enforce judge independence from extraction."
+        },
+        "judge_model": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "readOnly": true,
+          "description": "INV-030: must differ from the extractor model for this claim."
+        },
+        "judge_prompt_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "readOnly": true
+        },
+        "judged_at": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "judged_against": {
+          "type": "string",
+          "enum": ["original", "translation"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["verdict"],
+            "properties": {
+              "verdict": { "const": "partially_entailed" }
+            }
+          },
+          "then": {
+            "required": ["unsupported_qualifiers"],
+            "properties": {
+              "unsupported_qualifiers": { "minItems": 1 }
+            }
+          }
+        }
+      ],
+      "description": "The judge is asked only the BOUNDED question: does this passage support this claim? Never 'is this true?'"
+    },
+    "independence_group": {
+      "type": ["string", "null"],
+      "description": "GLO-024. Stored, not inferred at query time, so confidence is reproducible."
+    },
+    "derives_from_evidence_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "Set when this is a syndication or copy of another item."
+    },
+    "source_authority_rank": {
+      "type": ["integer", "null"],
+      "description": "Per-predicate (DOM-002), not a global site score."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["translated_text"],
+        "properties": {
+          "translated_text": { "type": "string" }
+        }
+      },
+      "then": {
+        "required": [
+          "translation_provenance",
+          "original_language",
+          "original_script"
+        ],
+        "properties": {
+          "translation_provenance": { "type": "object" },
+          "original_language": { "type": "string" },
+          "original_script": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["translation_provenance"],
+        "properties": {
+          "translation_provenance": { "type": "object" }
+        }
+      },
+      "then": {
+        "required": ["translated_text"],
+        "properties": {
+          "translated_text": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["entailment"],
+        "properties": {
+          "entailment": {
+            "required": ["judged_against"],
+            "properties": {
+              "judged_against": { "const": "translation" }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "translated_text",
+          "translation_provenance",
+          "original_language",
+          "original_script"
+        ],
+        "properties": {
+          "translated_text": { "type": "string" },
+          "translation_provenance": { "type": "object" },
+          "original_language": { "type": "string" },
+          "original_script": { "type": "string" }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/sim_scenario.schema.json",
+  "title": "SimScenario",
+  "description": "A content-addressed, one-day synthetic scenario. Expected labels remain an opaque evaluator-only artifact descriptor and are excluded from the Producer projection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scenario_id",
+    "scenario_version",
+    "scenario_digest",
+    "simulated_date",
+    "world_clock",
+    "source_snapshot",
+    "entities",
+    "injections",
+    "expected_label_source"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "scenario_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "scenario_version": {
+      "$ref": "#/$defs/versionIdentifier"
+    },
+    "scenario_digest": {
+      "$ref": "#/$defs/sha256"
+    },
+    "simulated_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "world_clock": {
+      "$ref": "https://nodetrust.local/schema/world_clock.schema.json",
+      "allOf": [
+        {
+          "properties": {
+            "mode": {
+              "const": "synthetic"
+            },
+            "provenance": {
+              "properties": {
+                "kind": {
+                  "const": "scenario"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            }
+          },
+          "required": [
+            "mode",
+            "provenance"
+          ]
+        }
+      ]
+    },
+    "source_snapshot": {
+      "$ref": "#/$defs/sourceSnapshot"
+    },
+    "entities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/fictionalEntity"
+      }
+    },
+    "injections": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/injection"
+      }
+    },
+    "expected_label_source": {
+      "$ref": "#/$defs/expectedLabelSource"
+    }
+  },
+  "$defs": {
+    "versionIdentifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S"
+    },
+    "artifactReference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "\\S"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "uuidCollection": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "sourceSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "snapshot_id",
+        "snapshot_version",
+        "sha256",
+        "generated_at",
+        "source_ids",
+        "document_version_ids"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "snapshot_version": {
+          "$ref": "#/$defs/versionIdentifier"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "source_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "document_version_ids": {
+          "$ref": "#/$defs/uuidCollection"
+        }
+      }
+    },
+    "fictionalEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity_id",
+        "fixture_ref",
+        "fixture_sha256",
+        "fictional"
+      ],
+      "properties": {
+        "entity_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fixture_ref": {
+          "$ref": "#/$defs/artifactReference"
+        },
+        "fixture_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "fictional": {
+          "const": true
+        }
+      }
+    },
+    "injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "injection_id",
+        "sequence",
+        "kind",
+        "occurs_at",
+        "affected_entity_ids",
+        "document_version_ids",
+        "fixture_sha256"
+      ],
+      "properties": {
+        "injection_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "kind": {
+          "enum": [
+            "contradiction",
+            "ownership_threshold_crossing",
+            "retraction",
+            "name_change",
+            "near_name_collision",
+            "source_dark",
+            "syndicated_content",
+            "announced_not_completed"
+          ]
+        },
+        "occurs_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "affected_entity_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "document_version_ids": {
+          "$ref": "#/$defs/uuidCollection"
+        },
+        "fixture_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "expectedLabelSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "artifact_id",
+        "schema_version",
+        "sha256",
+        "access_scope"
+      ],
+      "properties": {
+        "kind": {
+          "const": "synthetic_oracle"
+        },
+        "artifact_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "access_scope": {
+          "const": "evaluator_only"
+        }
+      }
+    }
+  },
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "one-simulated-day",
+      "enforced_by": "simulation-loader",
+      "operation": "same-utc-calendar-day",
+      "date_pointer": "/simulated_date",
+      "clock_pointer": "/world_clock/as_of",
+      "event_collection": "/injections",
+      "event_time_pointer": "/occurs_at",
+      "clock_mode": "synthetic",
+      "clock_provenance_kind": "scenario"
+    },
+    {
+      "id": "stable-scenario-references",
+      "enforced_by": "simulation-loader",
+      "operation": "ordered-unique-closed-references",
+      "entity_collection": "/entities",
+      "entity_key": "entity_id",
+      "document_collection": "/source_snapshot/document_version_ids",
+      "injection_collection": "/injections",
+      "injection_key": "sequence",
+      "injection_id_key": "injection_id",
+      "entity_reference_key": "affected_entity_ids",
+      "document_reference_key": "document_version_ids"
+    },
+    {
+      "id": "expected-label-isolation",
+      "enforced_by": "simulation-loader-process-boundary",
+      "operation": "split-producer-and-evaluator-projections",
+      "descriptor_pointer": "/expected_label_source",
+      "producer_projection_excludes": [
+        "/expected_label_source"
+      ],
+      "evaluator_projection_includes": [
+        "/expected_label_source"
+      ],
+      "required_access_scope": "evaluator_only",
+      "forbidden_recursive_keys": [
+        "expected_labels",
+        "gold_labels",
+        "gold_facts",
+        "expected_facts",
+        "expected_answer",
+        "linked_answers",
+        "resolved_entities",
+        "opensanctions"
+      ]
+    },
+    {
+      "id": "scenario-content-address",
+      "enforced_by": "simulation-loader",
+      "operation": "rfc8785-sha256",
+      "digest_pointer": "/scenario_digest",
+      "projection_excludes": [
+        "/scenario_digest"
+      ]
+    }
+  ]
+}

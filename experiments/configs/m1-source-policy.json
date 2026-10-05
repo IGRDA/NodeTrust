@@ -1,0 +1,30 @@
+{
+  "policy_version": "1.0.0",
+  "snapshot_digest": "149acb68dbaf7358f3ffbe16e6eac481fe7eeb6cef0fd1aa840f6bbb62c85cb7",
+  "adapters": [
+    {
+      "adapter": "gleif",
+      "version": "0.1.0",
+      "enabled": true
+    },
+    {
+      "adapter": "synthetic",
+      "version": "0.1.0",
+      "enabled": true
+    },
+    {
+      "adapter": "web-fetch",
+      "version": "0.1.0",
+      "enabled": true
+    },
+    {
+      "adapter": "web-search",
+      "version": "0.1.0",
+      "enabled": true
+    }
+  ],
+  "denied_adapters": [
+    "opensanctions",
+    "prelinked_sanctions_graph"
+  ]
+}

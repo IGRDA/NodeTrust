@@ -1,0 +1,6 @@
+[project]
+name = "nodetrust-resolution"
+version = "0.1.0"
+description = "NodeTrust entity resolution"
+requires-python = "==3.12.13"
+dependencies = []

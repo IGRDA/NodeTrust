@@ -1,0 +1,622 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/query_entity_properties.schema.json",
+  "title": "QueryEntityProperties",
+  "description": "CTR-038. Closed boundary for the entity inspector: properties, connections grouped by the DOM-002 taxonomy, designations, displayed abstentions, citations and belief history. Every displayed value carries an evidence reference (FR-114).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document_type",
+    "schema_version"
+  ],
+  "properties": {
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "ENTITY_PROPERTIES_REQUEST",
+        "ENTITY_PROPERTIES_RESULT"
+      ]
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "entity_ref": {
+      "$ref": "#/$defs/uuid"
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "entity": {
+      "$ref": "#/$defs/entity_header"
+    },
+    "properties": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/property"
+      }
+    },
+    "connection_groups": {
+      "type": "array",
+      "maxItems": 9,
+      "items": {
+        "$ref": "#/$defs/connection_group"
+      },
+      "description": "DOM-002's nine categories. Empty categories are omitted, not sent as zero."
+    },
+    "designations": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/designation"
+      }
+    },
+    "unresolved_candidates": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/unresolved_candidate"
+      },
+      "description": "BEH-043. Displayed abstentions. Never facts, never edges."
+    },
+    "citations": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/citation"
+      }
+    },
+    "history": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/history_entry"
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "title": "EntityPropertiesRequest",
+      "properties": {
+        "document_type": {
+          "const": "ENTITY_PROPERTIES_REQUEST"
+        }
+      },
+      "required": [
+        "entity_ref",
+        "as_of"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "entity"
+            ]
+          },
+          {
+            "required": [
+              "properties"
+            ]
+          },
+          {
+            "required": [
+              "connection_groups"
+            ]
+          },
+          {
+            "required": [
+              "citations"
+            ]
+          },
+          {
+            "required": [
+              "history"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "EntityPropertiesResult",
+      "properties": {
+        "document_type": {
+          "const": "ENTITY_PROPERTIES_RESULT"
+        }
+      },
+      "required": [
+        "entity_ref",
+        "as_of",
+        "entity",
+        "properties",
+        "connection_groups",
+        "designations",
+        "unresolved_candidates",
+        "citations",
+        "history"
+      ]
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "nonblank": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "entity_kind": {
+      "type": "string",
+      "enum": [
+        "Company",
+        "Person",
+        "Address",
+        "BankAccount",
+        "PhoneNumber",
+        "RegistrationId",
+        "RiskTopic",
+        "Jurisdiction",
+        "CompanyGroup"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Parents",
+        "Ownership, Control & Organizational Structure",
+        "Leadership & Management",
+        "Facilitation & Support",
+        "Business Associates",
+        "Financial Relationships",
+        "Contact Information",
+        "Activities",
+        "Transactions"
+      ]
+    },
+    "designation_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "designated",
+        "unresolved_candidate"
+      ]
+    },
+    "entity_header": {
+      "title": "EntityPropertiesHeader",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity_ref",
+        "entity_type",
+        "identity_state",
+        "label",
+        "label_evidence_id",
+        "designation_status"
+      ],
+      "properties": {
+        "entity_ref": {
+          "$ref": "#/$defs/uuid"
+        },
+        "entity_type": {
+          "$ref": "#/$defs/entity_kind"
+        },
+        "identity_state": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "label": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "label_evidence_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "jurisdiction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "designation_status": {
+          "$ref": "#/$defs/designation_status"
+        }
+      }
+    },
+    "property": {
+      "title": "EntityProperty",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "key",
+        "label",
+        "value",
+        "evidence_id"
+      ],
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "names",
+            "addresses",
+            "identifiers",
+            "status",
+            "dates",
+            "roles"
+          ],
+          "description": "The inspector's Properties sections."
+        },
+        "key": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "label": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "value": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_id": {
+          "$ref": "#/$defs/uuid",
+          "description": "FR-114. Non-nullable: an unsourced value cannot be served, so it cannot be rendered."
+        },
+        "valid_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "valid_to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      }
+    },
+    "connection_group": {
+      "title": "EntityConnectionGroup",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "count",
+        "connections"
+      ],
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "connections": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/connection"
+          }
+        }
+      }
+    },
+    "connection": {
+      "title": "EntityConnection",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "version_no",
+        "predicate",
+        "predicate_label",
+        "direction",
+        "neighbour_ref",
+        "neighbour_label",
+        "neighbour_type",
+        "evidence_ids"
+      ],
+      "properties": {
+        "fact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "version_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "predicate": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "predicate_label": {
+          "$ref": "#/$defs/nonblank",
+          "description": "ADR-0064. From the CTR-003 registry. INV-106: no client composes this."
+        },
+        "carries_share": {
+          "type": "boolean",
+          "description": "Whether this predicate expresses an ownership share at all, from the CTR-003 registry's required qualifiers. Mirrors CTR-037's field of the same name: without it the same fact reads 'unknown share' in the inspector and 'not applicable' on the canvas."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "outbound",
+            "inbound"
+          ],
+          "description": "Direction is meaning (DOM-002). There is deliberately no 'both'."
+        },
+        "neighbour_ref": {
+          "$ref": "#/$defs/uuid"
+        },
+        "neighbour_label": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "neighbour_type": {
+          "$ref": "#/$defs/entity_kind"
+        },
+        "neighbour_designation_status": {
+          "$ref": "#/$defs/designation_status"
+        },
+        "role_title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        },
+        "valid_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "valid_to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "percentage_unknown_reason": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "qualifiers": {
+          "$ref": "https://nodetrust.local/schema/fact.schema.json#/$defs/qualifiers"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "percentage"
+          ],
+          "not": {
+            "required": [
+              "percentage_unknown_reason"
+            ]
+          }
+        },
+        {
+          "required": [
+            "percentage_unknown_reason"
+          ],
+          "not": {
+            "required": [
+              "percentage"
+            ]
+          }
+        }
+      ]
+    },
+    "designation": {
+      "title": "EntityDesignation",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "authority_label",
+        "basis",
+        "evidence_id"
+      ],
+      "properties": {
+        "authority": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "authority_label": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "programme": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "listed_on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "delisted_on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "identifier_confirmed",
+            "analyst_asserted"
+          ],
+          "description": "BEH-043. A name-only overlap is not a basis; it belongs in unresolved_candidates."
+        },
+        "identifier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "unresolved_candidate": {
+      "title": "EntityUnresolvedCandidate",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "authority",
+        "reason",
+        "evidence_id"
+      ],
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "authority": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "programme": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "evidence_id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "citation": {
+      "title": "EntityCitation",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_ref",
+        "source_name",
+        "document_version_ref",
+        "retrieved_at",
+        "evidence_ids"
+      ],
+      "properties": {
+        "source_ref": {
+          "$ref": "#/$defs/uuid"
+        },
+        "source_name": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "document_version_ref": {
+          "$ref": "#/$defs/uuid"
+        },
+        "retrieved_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "locator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        }
+      }
+    },
+    "history_entry": {
+      "title": "EntityHistoryEntry",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "version_no",
+        "predicate",
+        "predicate_label",
+        "status",
+        "recorded_from",
+        "evidence_ids"
+      ],
+      "properties": {
+        "fact_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "version_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "predicate": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "predicate_label": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "retired",
+            "superseded"
+          ]
+        },
+        "recorded_from": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "recorded_to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "change_cause": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        }
+      }
+    }
+  }
+}

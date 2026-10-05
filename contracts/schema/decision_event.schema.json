@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/decision_event.schema.json",
+  "title": "DecisionEvent",
+  "description": "CTR-011. Immutable deterministic outcome of adjudicating one Claim under recorded policy and evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-nodetrust-immutable": true,
+  "x-nodetrust-runtime-constraints": [
+    {
+      "invariant": "INV-030",
+      "operator": "not_equal",
+      "left": "/judge_provider",
+      "right": "/extractor_provider",
+      "description": "The model-policy runtime must reject a DecisionEvent when the judge and extractor provider identities are equal. JSON Schema cannot compare instance properties."
+    }
+  ],
+  "required": [
+    "decision_id",
+    "claim_id",
+    "run_id",
+    "config_hash",
+    "policy_version",
+    "decided_at",
+    "disposition",
+    "reason_codes",
+    "reason_detail",
+    "evidence_bar",
+    "evidence_assessment",
+    "extractor_provider",
+    "judge_provider"
+  ],
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "format": "uuid",
+      "readOnly": true
+    },
+    "claim_id": {
+      "type": "string",
+      "format": "uuid",
+      "readOnly": true
+    },
+    "run_id": {
+      "type": "string",
+      "format": "uuid",
+      "readOnly": true
+    },
+    "config_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "readOnly": true,
+      "description": "SHA-256 identity of the complete run configuration."
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "readOnly": true
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$",
+      "readOnly": true,
+      "description": "Transaction time at which the immutable decision was recorded."
+    },
+    "disposition": {
+      "type": "string",
+      "enum": ["accept", "reject", "abstain", "follow_up"]
+    },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+      }
+    },
+    "reason_detail": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "evidence_bar": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Stable identifier of the evidence threshold applied by policy."
+    },
+    "evidence_assessment": {
+      "$ref": "#/$defs/evidence_assessment"
+    },
+    "extractor_provider": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "readOnly": true,
+      "description": "Immutable provider identity copied from the adjudicated Claim."
+    },
+    "judge_provider": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "readOnly": true,
+      "description": "Immutable provider identity selected for judging; runtime enforces INV-030."
+    },
+    "accepted_fact_refs": {
+      "$ref": "#/$defs/nonempty_unique_uuid_refs"
+    },
+    "follow_up_research_task_refs": {
+      "$ref": "#/$defs/nonempty_unique_uuid_refs"
+    }
+  },
+  "oneOf": [
+    {
+      "title": "AcceptDecision",
+      "properties": {
+        "disposition": { "const": "accept" },
+        "evidence_assessment": {
+          "properties": { "result": { "const": "met" } }
+        }
+      },
+      "required": ["accepted_fact_refs"],
+      "not": { "required": ["follow_up_research_task_refs"] }
+    },
+    {
+      "title": "RejectDecision",
+      "properties": {
+        "disposition": { "const": "reject" },
+        "evidence_assessment": {
+          "properties": { "result": { "const": "not_met" } }
+        }
+      },
+      "not": {
+        "anyOf": [
+          { "required": ["accepted_fact_refs"] },
+          { "required": ["follow_up_research_task_refs"] }
+        ]
+      }
+    },
+    {
+      "title": "AbstainDecision",
+      "properties": {
+        "disposition": { "const": "abstain" },
+        "evidence_assessment": {
+          "properties": { "result": { "const": "indeterminate" } }
+        }
+      },
+      "not": {
+        "anyOf": [
+          { "required": ["accepted_fact_refs"] },
+          { "required": ["follow_up_research_task_refs"] }
+        ]
+      }
+    },
+    {
+      "title": "FollowUpDecision",
+      "properties": {
+        "disposition": { "const": "follow_up" },
+        "evidence_assessment": {
+          "properties": { "result": { "const": "insufficient" } }
+        }
+      },
+      "required": ["follow_up_research_task_refs"],
+      "not": { "required": ["accepted_fact_refs"] }
+    }
+  ],
+  "$defs": {
+    "nonempty_unique_uuid_refs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "evidence_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "evidence_refs", "independence_groups"],
+      "properties": {
+        "result": {
+          "type": "string",
+          "enum": ["met", "not_met", "indeterminate", "insufficient"]
+        },
+        "evidence_refs": {
+          "$ref": "#/$defs/nonempty_unique_uuid_refs"
+        },
+        "independence_groups": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,558 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.dev/contracts/query_delta.schema.json",
+  "title": "QueryDelta",
+  "description": "Closed DELTA request/result boundary over an explicit half-open temporal interval.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/result"
+    }
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "\\S"
+    },
+    "instant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "worldDate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "DOM-003 world-valid date. It is not an instant and must not be expanded to an invented time or timezone."
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity_refs",
+        "predicate_ids",
+        "jurisdictions"
+      ],
+      "properties": {
+        "entity_refs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "predicate_ids": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "description": "Predicate filters. An empty array means no predicate restriction within entity_refs.",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "jurisdictions": {
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "description": "Jurisdiction filters. An empty array means no jurisdiction restriction within entity_refs.",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[A-Z0-9-]+$"
+          }
+        }
+      }
+    },
+    "factReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "version_no"
+      ],
+      "properties": {
+        "fact_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version_no": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "evidence_id"
+      ],
+      "properties": {
+        "fact_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "evidence_id": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "unknown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "reason"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^/"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "unresolvedCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subject_ref",
+        "reason"
+      ],
+      "properties": {
+        "subject_ref": {
+          "$ref": "#/$defs/identifier"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checked_source_ids",
+        "overdue_source_ids",
+        "unresolved"
+      ],
+      "properties": {
+        "checked_source_ids": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "overdue_source_ids": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "unresolved": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/unresolvedCoverage"
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "checked_source_ids": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "overdue_source_ids": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "unresolved": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    },
+    "changeBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "change_id",
+        "change_type",
+        "fact_before",
+        "fact_after",
+        "cause",
+        "evidence_added",
+        "citations",
+        "detected_at",
+        "effective_at",
+        "effective_at_unknown_reason",
+        "policy_version",
+        "extractor_version"
+      ],
+      "properties": {
+        "change_id": {
+          "$ref": "#/$defs/identifier",
+          "description": "Stable identifier of the retained accepted transition. It is stored by the authoritative write path and must never be synthesized during serialization."
+        },
+        "change_type": {
+          "enum": [
+            "created",
+            "retired",
+            "superseded"
+          ]
+        },
+        "fact_before": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/factReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fact_after": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/factReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cause": {
+          "enum": [
+            "new_evidence",
+            "re_evaluation",
+            "policy_change",
+            "correction"
+          ]
+        },
+        "evidence_added": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "description": "Evidence first introduced by this change. Interpretation-only causes may leave this empty; citations still identify the retained support.",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "citations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/citation"
+          }
+        },
+        "detected_at": {
+          "$ref": "#/$defs/instant"
+        },
+        "effective_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/worldDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_at_unknown_reason": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "pattern": "\\S"
+            }
+          ]
+        },
+        "policy_version": {
+          "$ref": "#/$defs/identifier"
+        },
+        "extractor_version": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "cause": {
+                "const": "new_evidence"
+              }
+            },
+            "required": [
+              "cause"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence_added": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "effective_at": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "effective_at"
+            ]
+          },
+          "then": {
+            "properties": {
+              "effective_at_unknown_reason": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effective_at_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "change_type": {
+                "const": "created"
+              }
+            },
+            "required": [
+              "change_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "fact_before": {
+                "type": "null"
+              },
+              "fact_after": {
+                "$ref": "#/$defs/factReference"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "change_type": {
+                "const": "retired"
+              }
+            },
+            "required": [
+              "change_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "fact_before": {
+                "$ref": "#/$defs/factReference"
+              },
+              "fact_after": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "change_type": {
+                "const": "superseded"
+              }
+            },
+            "required": [
+              "change_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "fact_before": {
+                "$ref": "#/$defs/factReference"
+              },
+              "fact_after": {
+                "$ref": "#/$defs/factReference"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "from",
+        "to",
+        "temporal_view",
+        "scope"
+      ],
+      "properties": {
+        "kind": {
+          "const": "delta_request"
+        },
+        "from": {
+          "$ref": "#/$defs/instant"
+        },
+        "to": {
+          "$ref": "#/$defs/instant"
+        },
+        "temporal_view": {
+          "enum": [
+            "world",
+            "belief"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "from",
+        "to",
+        "temporal_view",
+        "scope",
+        "outcome",
+        "changes",
+        "unknowns",
+        "coverage"
+      ],
+      "properties": {
+        "kind": {
+          "const": "delta_result"
+        },
+        "from": {
+          "$ref": "#/$defs/instant"
+        },
+        "to": {
+          "$ref": "#/$defs/instant"
+        },
+        "temporal_view": {
+          "enum": [
+            "world",
+            "belief"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "outcome": {
+          "enum": [
+            "changes",
+            "no_supported_change"
+          ]
+        },
+        "changes": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/changeBase"
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/unknown"
+          }
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "changes"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "properties": {
+              "changes": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "changes": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "x-nodetrust-runtime-constraints": [
+    {
+      "operation": "strictly_increasing_interval",
+      "from": "/from",
+      "to": "/to",
+      "interval": "half_open"
+    }
+  ]
+}

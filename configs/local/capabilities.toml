@@ -1,0 +1,129 @@
+# Safe local-development defaults. This file names capabilities and environment
+# keys only; it contains no credential values and grants no remote listener.
+
+[network.bindings]
+api = "127.0.0.1"
+web = "127.0.0.1"
+postgres = "127.0.0.1"
+neo4j = "127.0.0.1"
+telemetry = "127.0.0.1"
+
+[budgets.task]
+max_tokens_in = 50000
+max_tokens_out = 10000
+max_cost_usd = 0.50
+max_tool_calls = 40
+max_wall_seconds = 300
+max_fetches_per_source = 10
+
+[budgets.entity_day]
+max_cost_usd = 1.00
+
+[budgets.run_day]
+max_cost_usd = 2
+
+[budgets.replay_30_day]
+max_cost_usd = 60
+
+[budgets.source]
+max_requests_per_second = 1
+max_requests_per_day = 1000
+
+[semaphores]
+research_tasks = 4
+per_source = 1
+
+[sources]
+approved_adapters = [
+  "ofac_sdn",
+  "eu_financial_sanctions",
+  "uk_ofsi_consolidated_list",
+  "companies_house",
+]
+denied_adapters = [
+  "opensanctions",
+  "prelinked_sanctions_graph",
+]
+
+# Runtime MCP, when configured later, must remain behind the Source port. An
+# empty allowlist is deliberate: this bootstrap does not authorize a server.
+[mcp]
+source_port_required = true
+research_adapter_direct_access = false
+producer_server_allowlist = []
+producer_server_denylist = [
+  "opensanctions",
+  "prelinked_sanctions_graph",
+]
+
+[artifacts]
+immutable = true
+content_addressed = true
+digest_algorithm = "sha256"
+path_template = "artifacts/sha256/{digest}"
+
+[models.extractor]
+provider = "openai"
+model = "gpt-5-mini"
+api_key_env = "NODETRUST_EXTRACTOR_API_KEY"
+
+[models.judge]
+provider = "google"
+model = "gemini-2.5-flash"
+api_key_env = "NODETRUST_JUDGE_API_KEY"
+
+[capabilities.planner]
+database = "postgres_read_only_rls"
+source_access = "none"
+egress = "none"
+url_fetch = false
+search = false
+
+[capabilities.researcher]
+database = "none"
+source_access = "source_port_only"
+egress = "source_port_only"
+url_fetch = false
+search = false
+
+[capabilities.extractor]
+database = "none"
+source_access = "retained_evidence_only"
+egress = "allowlisted_model_endpoints_only"
+url_fetch = false
+search = false
+model_endpoint_allowlist = ["https://api.openai.com"]
+
+[capabilities.committer]
+database = "security_definer_functions_only"
+source_access = "none"
+egress = "allowlisted_model_endpoints_only"
+url_fetch = false
+search = false
+model_endpoint_allowlist = ["https://generativelanguage.googleapis.com"]
+
+# The host recovery CLI uses the approved primary GCS recovery capability through
+# Google ADC. It never receives a local-medium assertion or a credential file path.
+[recovery]
+fail_closed = true
+target_kind = "gcs_primary_recovery"
+cloud_allowed = true
+gcs_location = "EU"
+gcs_public_access_prevention_required = true
+gcs_uniform_bucket_level_access_required = true
+gcs_versioning_required = true
+gcs_encryption_scheme = "google_managed"
+adc_required = true
+read_back_verification_required = true
+manifest_published_last = true
+database_url_env = "NODETRUST_RECOVERY_DATABASE_URL"
+artifact_root_env = "NODETRUST_RECOVERY_ARTIFACT_ROOT"
+gcs_project_env = "NODETRUST_GCS_RECOVERY_PROJECT"
+gcs_bucket_env = "NODETRUST_GCS_RECOVERY_BUCKET"
+restore_database_url_env = "NODETRUST_RESTORE_DATABASE_URL"
+restore_artifact_root_env = "NODETRUST_RESTORE_ARTIFACT_ROOT"
+graph_uri_env = "NODETRUST_RECOVERY_GRAPH_URI"
+graph_username_env = "NODETRUST_RECOVERY_GRAPH_USERNAME"
+graph_password_env = "NODETRUST_RECOVERY_GRAPH_PASSWORD"
+graph_database_env = "NODETRUST_RECOVERY_GRAPH_DATABASE"
+graph_projection_env = "NODETRUST_RECOVERY_GRAPH_PROJECTION"

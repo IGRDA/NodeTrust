@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/evaluation_request.schema.json",
+  "title": "EvaluationRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "run_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "string"
+      }
+    },
+    "suite": {
+      "type": "string",
+      "enum": [
+        "research",
+        "brain"
+      ]
+    },
+    "judge": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "run_ids",
+    "suite",
+    "judge"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/source_policy_entry.schema.json",
+  "title": "SourcePolicyEntry",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253,
+      "pattern": "\\S"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "built_in",
+        "configured",
+        "custom"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "revoked",
+        "expired",
+        "restricted"
+      ]
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "terms_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "request": {
+      "anyOf": [
+        {
+          "$ref": "source_approval_request.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviewed_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "revoked_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "revoked_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "revocation_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "policy_id",
+    "domain",
+    "origin",
+    "status",
+    "source_id",
+    "terms_url",
+    "request",
+    "reviewed_at",
+    "revoked_at",
+    "revoked_by",
+    "revocation_reason"
+  ]
+}

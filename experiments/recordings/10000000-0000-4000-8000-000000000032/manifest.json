@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "recordings": [
+    {
+      "request_hash": "sha256:31e3502e9c360e7b3f5783e286b584dc038591c702c4913078c87a98583dead5",
+      "response_sha256": "642b372632f9215feaa6289ad94068422d6a3ecf37dcac9215af4005a5850292"
+    },
+    {
+      "request_hash": "sha256:fa9ba4b66bba2c81d404d9554dc704fb0f4ec78fc2f14bbb7c21cc27ef5ff29f",
+      "response_sha256": "157d2787cc1a3ff3ec0f0469b940c43f6f9f001fa11ba983cddc2c1b4edcc8c5"
+    }
+  ]
+}

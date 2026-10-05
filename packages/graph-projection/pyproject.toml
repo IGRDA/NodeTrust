@@ -1,0 +1,8 @@
+[project]
+name = "nodetrust-graph-projection"
+version = "0.1.0"
+description = "NodeTrust Neo4j projection"
+requires-python = "==3.12.13"
+dependencies = [
+  "neo4j==6.3.0",
+]

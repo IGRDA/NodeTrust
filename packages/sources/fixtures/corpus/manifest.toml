@@ -1,0 +1,194 @@
+# NodeTrust curated corpus manifest — ADR-0063.
+#
+# The manifest, not the seed script and not the database, is the unit of reproducibility.
+# Every LEI here was resolved against the live GLEIF register on 2026-09-10 and checked by
+# name and jurisdiction. Four fuzzy matches were caught and corrected during that pass:
+# "Samsung Electronics" resolved to TRANSLINK (LTD) LTD, "Toyota Motor Corporation" to an
+# ADR-hedged fund, "AB Volvo" to Volvo Car AB, and "Mitsubishi Corporation" to its Americas
+# subsidiary. The real parents of three of those are registered under native-script names,
+# which is why they read as they do below.
+#
+# Widening the corpus is a manifest edit plus a recorded re-fetch. Lowering a minimum to make
+# a seed pass is a decision that has to be written down.
+
+corpus_version = "2026.09.1"
+resolved_on = "2026-09-10"
+
+[minimums]
+entities = 300
+facts = 700
+predicates = 8
+people = 40
+addresses = 20
+designations = 1
+groups = 25
+
+[defaults]
+child_depth = 2
+child_budget = 6
+relations = ["direct-children", "ultimate-children"]
+
+# --- Depth: groups with a genuine multi-hop chain to an ultimate parent -----------------
+[[group]]
+id = "bloomberg"
+lei = "549300RMUDWPHCUQNE66"
+name = "Bloomberg Inc."
+rationale = "Retained three-hop chain Bloomberg Finance -> Bloomberg L.P. -> Bloomberg Inc."
+
+[[group]]
+id = "hsbc"
+lei = "MLU0ZO3ML4LN2LL2TL39"
+name = "HSBC HOLDINGS PLC"
+rationale = "465 ultimate children; the case that makes the node budget load-bearing."
+
+[[group]]
+id = "siemens"
+lei = "W38RGI023J3WT1HWRP32"
+name = "Siemens Aktiengesellschaft"
+rationale = "Deep German group; the spec's worked search example."
+
+# --- US issuer overlap: officers attach to companies also in the ownership tree ---------
+[[group]]
+id = "apple"
+lei = "HWUPKR0MPOU8FGXBT394"
+cik = "0000320193"
+name = "Apple Inc."
+rationale = "Primary officer demo: Form 4 filings give directors and officers with titles."
+
+[[group]]
+id = "microsoft"
+lei = "INR2EJN1ERAN0W5ZP974"
+cik = "0000789019"
+name = "MICROSOFT CORPORATION"
+rationale = "US issuer with officer filings and a retained former name."
+
+[[group]]
+id = "alphabet"
+lei = "5493006MHB84DD0ZWV18"
+cik = "0001652044"
+name = "ALPHABET INC."
+rationale = "US issuer; holding-company structure over Google LLC."
+
+[[group]]
+id = "jpmorgan"
+lei = "8I5DZWZKVSZI1NUHU748"
+cik = "0000019617"
+name = "JPMORGAN CHASE & CO."
+rationale = "US issuer; large subsidiary tree across jurisdictions."
+
+[[group]]
+id = "berkshire"
+lei = "5493000C01ZX7D35SD85"
+cik = "0001067983"
+name = "BERKSHIRE HATHAWAY INC."
+rationale = "US issuer; conglomerate with many unrelated-looking children."
+
+# --- Non-Latin script: alias type and script must visibly do work -----------------------
+[[group]]
+id = "toyota"
+lei = "5493006W3QUS5LMH6R84"
+name = "トヨタ自動車株式会社"
+rationale = "Japanese-script legal name; 11 direct children. Script detection is visible here."
+
+[[group]]
+id = "samsung"
+lei = "9884007ER46L6N7EI764"
+name = "삼성전자(주)"
+rationale = "Korean-script legal name; 6 direct children."
+
+[[group]]
+id = "mitsubishi"
+lei = "KVIPTY4PULAPGC1VVD26"
+name = "三菱商事株式会社"
+rationale = "Japanese script plus a transliterated name; 44 direct children."
+
+# --- Jurisdictional spread --------------------------------------------------------------
+[[group]]
+id = "santander"
+lei = "7245000NHIQTPK869X55"
+name = "Banco Santander S.A."
+rationale = "ES. Large cross-border banking group."
+
+[[group]]
+id = "bnp-paribas"
+lei = "2763TSAJ0VP4CVMFM028"
+name = "BNP PARIBAS"
+rationale = "FR. Dense subsidiary structure."
+
+[[group]]
+id = "deutsche-bank"
+lei = "529900IH9V4I3VHQVO92"
+name = "Deutsche Bank Aktiengesellschaft"
+rationale = "DE. Banking group with international branches."
+
+[[group]]
+id = "unilever"
+lei = "549300MKFYEKVRWML317"
+name = "UNILEVER PLC"
+rationale = "GB. Consumer group with a well-known dual history."
+
+[[group]]
+id = "nestle"
+lei = "KY37LUS27QQX7BB93L28"
+name = "NESTLÉ S.A."
+rationale = "CH. Diacritics in the legal name; broad international tree."
+
+[[group]]
+id = "airbus"
+lei = "MINO79WLOO247M1IL051"
+name = "AIRBUS SE"
+rationale = "NL registration, multinational operations."
+
+[[group]]
+id = "ing"
+lei = "549300NYKK9MWM7GGW15"
+name = "ING GROEP N.V."
+rationale = "NL. Banking group."
+
+[[group]]
+id = "philips"
+lei = "H1FJE8H61JGM1JSGM897"
+name = "Koninklijke Philips N.V."
+rationale = "NL. Long corporate history and former names."
+
+[[group]]
+id = "totalenergies"
+lei = "529900S21EQ1BO4ESM68"
+name = "TotalEnergies SE"
+rationale = "FR. Recently renamed; exercises the former-name path."
+
+[[group]]
+id = "volkswagen"
+lei = "549300PSVDV3P50KHS39"
+name = "VOLKSWAGEN AKTIENGESELLSCHAFT"
+rationale = "DE. Multi-brand group with many operating subsidiaries."
+
+[[group]]
+id = "barclays"
+lei = "213800LBQA1Y9L22JB70"
+name = "BARCLAYS PLC"
+rationale = "GB. Banking group."
+
+[[group]]
+id = "ubs"
+lei = "549300SZJ9VS8SGXAN81"
+name = "UBS Group AG"
+rationale = "CH. Post-merger structure."
+
+[[group]]
+id = "vodafone"
+lei = "549300MSQV80HSATBG53"
+name = "VODAFONE GROUP PUBLIC LIMITED COMPANY"
+rationale = "GB. Telecoms group across many jurisdictions."
+
+[[group]]
+id = "novartis"
+lei = "5493007HIVTX6SY6XD66"
+name = "NOVARTIS AG"
+rationale = "CH. Pharmaceutical group."
+
+[[group]]
+id = "rio-tinto"
+lei = "213800YOEO5OQ72G2R82"
+name = "RIO TINTO PLC"
+rationale = "GB/AU dual-listed; shared-address structures are common in this group."

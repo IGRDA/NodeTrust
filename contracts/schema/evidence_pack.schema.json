@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/evidence_pack.schema.json",
+  "title": "EvidencePack",
+  "description": "CTR-009. Research port output. Adapters return EVIDENCE. They never decide facts and never touch the database. See ARC-002.",
+  "type": "object",
+  "required": ["task_id", "adapter", "document_version_ids", "coverage", "budget_report", "trace_id"],
+  "additionalProperties": false,
+  "properties": {
+    "task_id": { "type": "string", "format": "uuid" },
+    "adapter": { "type": "string", "enum": ["langgraph", "gpt-researcher", "cli-harness"] },
+    "adapter_version": { "type": "string" },
+
+    "document_version_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+    "evidence_span_ids":    { "type": "array", "items": { "type": "string", "format": "uuid" } },
+
+    "leads_followed": {
+      "type": "array",
+      "items": { "type": "object", "properties": {
+        "url": { "type": "string" }, "source": { "type": "string" },
+        "yielded_evidence": { "type": "boolean" } } },
+      "description": "Feeds lead precision, a process metric (EVAL-005)."
+    },
+    "leads_rejected": {
+      "type": "array",
+      "items": { "type": "object", "properties": {
+        "url": { "type": "string" },
+        "reason": { "type": "string", "enum": ["published_after_as_of", "robots_disallowed", "paywalled", "irrelevant", "duplicate", "rate_limited", "undated_replay"] } } },
+      "description": "'published_after_as_of' and 'undated_replay' are the WorldClock working. 'robots_disallowed' and 'paywalled' are CON-001 working."
+    },
+
+    "coverage": {
+      "type": "object",
+      "required": ["sources_checked", "sources_failed", "open_questions"],
+      "properties": {
+        "sources_checked": { "type": "array", "items": { "type": "string" } },
+        "sources_failed":  { "type": "array", "items": { "type": "string" } },
+        "open_questions":  { "type": "array", "items": { "type": "string" } },
+        "budget_exhausted":{ "type": "boolean", "description": "A normal recorded outcome, never a crash (OPS-004)." }
+      },
+      "description": "An open-world domain cannot prove completeness, so coverage is stated. Silence would read as completeness."
+    },
+
+    "budget_report": {
+      "type": "object",
+      "properties": {
+        "tokens_in": { "type": "integer" }, "tokens_out": { "type": "integer" },
+        "cost_usd":  { "type": "number" },  "tool_calls": { "type": "integer" },
+        "wall_seconds": { "type": "number" },
+        "redundant_fetches": { "type": "integer", "description": "Process metric: did it remember what it already looked at?" },
+        "recovered_from_failures": { "type": "integer" }
+      }
+    },
+    "trace_id": { "type": "string" }
+  }
+}

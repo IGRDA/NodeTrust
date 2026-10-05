@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/model_assignment.schema.json",
+  "title": "ModelAssignment",
+  "description": "An explicit, replayable model assignment for one accepted runtime role. Provider transport is delegated to the model port; fallback is forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "role",
+    "provider",
+    "model",
+    "version",
+    "prompt",
+    "schema",
+    "parameters",
+    "fallback_policy"
+  ],
+  "properties": {
+    "role": {
+      "enum": [
+        "adjudicator",
+        "extractor",
+        "judge",
+        "planner",
+        "researcher",
+        "resolver"
+      ]
+    },
+    "provider": {
+      "$ref": "#/$defs/nonBlankIdentifier"
+    },
+    "model": {
+      "$ref": "#/$defs/nonBlankIdentifier"
+    },
+    "version": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/nonBlankIdentifier"
+        },
+        {
+          "not": {
+            "enum": [
+              "latest",
+              "default",
+              "auto",
+              "current"
+            ]
+          }
+        }
+      ]
+    },
+    "prompt": {
+      "$ref": "#/$defs/promptIdentity"
+    },
+    "schema": {
+      "$ref": "#/$defs/schemaIdentity"
+    },
+    "parameters": {
+      "$ref": "#/$defs/modelParameters"
+    },
+    "fallback_policy": {
+      "const": "forbid"
+    }
+  },
+  "$defs": {
+    "nonBlankIdentifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "unsignedInteger63": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "positiveInteger63": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854775807
+    },
+    "promptIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "\\S"
+        },
+        "version": {
+          "$ref": "#/$defs/nonBlankIdentifier"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "schemaIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nonBlankIdentifier"
+        },
+        "version": {
+          "$ref": "#/$defs/nonBlankIdentifier"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "modelParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "temperature",
+        "top_p",
+        "max_output_tokens",
+        "seed"
+      ],
+      "properties": {
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "top_p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "max_output_tokens": {
+          "$ref": "#/$defs/positiveInteger63"
+        },
+        "seed": {
+          "$ref": "#/$defs/unsignedInteger63"
+        }
+      }
+    }
+  },
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "no-silent-fallback",
+      "enforced_by": "model-port",
+      "operation": "hard-fail-without-reroute",
+      "fallback_policy_pointer": "/fallback_policy",
+      "required_value": "forbid",
+      "on_provider_error": "return-typed-failure",
+      "forbidden_operation": "substitute-provider-model-or-version"
+    },
+    {
+      "id": "judge-provider-independence",
+      "enforced_by": "model-port",
+      "operation": "not-equal-by-role-in-parent",
+      "parent_collection": "/model_assignments",
+      "role_pointer": "/role",
+      "provider_pointer": "/provider",
+      "left_role": "extractor",
+      "right_role": "judge",
+      "failure_mode": "hard-failure"
+    }
+  ]
+}

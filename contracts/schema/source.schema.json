@@ -1,0 +1,2085 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/source.schema.json",
+  "title": "Source",
+  "description": "CTR-023: a versioned source-registry entry governing Producer eligibility, predicate authority, lineage, legal use, coverage, and validity. It is neither retrieved content nor an extracted fact.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_id",
+    "source_key",
+    "source_version",
+    "name",
+    "kind",
+    "adapter",
+    "eligibility",
+    "predicate_authority",
+    "independence",
+    "legal",
+    "coverage",
+    "validity",
+    "status"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "readOnly": true
+    },
+    "source_key": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "minLength": 1,
+      "maxLength": 128,
+      "readOnly": true
+    },
+    "source_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647,
+      "readOnly": true
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "registry",
+        "filing_system",
+        "government_list",
+        "exchange",
+        "company_publication",
+        "news",
+        "website",
+        "search",
+        "reference_aggregator"
+      ]
+    },
+    "adapter": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "adapter_id",
+        "adapter_version",
+        "transport"
+      ],
+      "properties": {
+        "adapter_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "adapter_version": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "transport": {
+          "type": "string",
+          "enum": [
+            "rest",
+            "html",
+            "rss",
+            "bulk_download",
+            "file",
+            "search"
+          ]
+        }
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_class",
+        "producer_use",
+        "policy_version",
+        "reason"
+      ],
+      "properties": {
+        "source_class": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "corroborating",
+            "discovery",
+            "reference"
+          ]
+        },
+        "producer_use": {
+          "type": "string",
+          "enum": [
+            "evidence",
+            "lead_only",
+            "forbidden"
+          ]
+        },
+        "policy_version": {
+          "type": "string",
+          "pattern": "\\S",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "\\S",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_class": {
+                "const": "primary"
+              }
+            },
+            "required": [
+              "source_class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "producer_use": {
+                "const": "evidence"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_class": {
+                "const": "discovery"
+              }
+            },
+            "required": [
+              "source_class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "producer_use": {
+                "const": "lead_only"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_class": {
+                "const": "reference"
+              }
+            },
+            "required": [
+              "source_class"
+            ]
+          },
+          "then": {
+            "properties": {
+              "producer_use": {
+                "const": "forbidden"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "producer_use": {
+                "const": "evidence"
+              }
+            },
+            "required": [
+              "producer_use"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_class": {
+                "enum": [
+                  "primary",
+                  "corroborating"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "producer_use": {
+                "const": "lead_only"
+              }
+            },
+            "required": [
+              "producer_use"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_class": {
+                "const": "discovery"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "producer_use": {
+                "const": "forbidden"
+              }
+            },
+            "required": [
+              "producer_use"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_class": {
+                "enum": [
+                  "corroborating",
+                  "reference"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "predicate_authority": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "predicate",
+          "authority"
+        ],
+        "properties": {
+          "predicate": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "authority": {
+            "type": "string",
+            "enum": [
+              "authoritative",
+              "corroborating"
+            ]
+          }
+        }
+      }
+    },
+    "independence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "derivation",
+        "independence_group",
+        "source_family",
+        "origin_source_ids",
+        "derived_from_source_ids",
+        "assessment_method",
+        "policy_version",
+        "unknown_reason"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "known",
+            "unknown"
+          ]
+        },
+        "derivation": {
+          "type": "string",
+          "enum": [
+            "origin",
+            "mirror",
+            "syndicated",
+            "aggregated",
+            "unknown"
+          ]
+        },
+        "independence_group": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_family": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin_source_ids": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/source_id"
+          }
+        },
+        "derived_from_source_ids": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/source_id"
+          }
+        },
+        "assessment_method": {
+          "type": "string",
+          "enum": [
+            "declared",
+            "attribution",
+            "content_similarity",
+            "unknown"
+          ]
+        },
+        "policy_version": {
+          "type": "string",
+          "pattern": "\\S",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "unknown_reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/non_blank_reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "known"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "derivation": {
+                "enum": [
+                  "origin",
+                  "mirror",
+                  "syndicated",
+                  "aggregated"
+                ]
+              },
+              "independence_group": {
+                "$ref": "#/$defs/non_blank_label"
+              },
+              "source_family": {
+                "$ref": "#/$defs/non_blank_label"
+              },
+              "origin_source_ids": {
+                "minItems": 1
+              },
+              "assessment_method": {
+                "enum": [
+                  "declared",
+                  "attribution",
+                  "content_similarity"
+                ]
+              },
+              "unknown_reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "derivation": {
+                "const": "unknown"
+              },
+              "independence_group": {
+                "type": "null"
+              },
+              "source_family": {
+                "type": "null"
+              },
+              "origin_source_ids": {
+                "maxItems": 0
+              },
+              "derived_from_source_ids": {
+                "maxItems": 0
+              },
+              "assessment_method": {
+                "const": "unknown"
+              },
+              "unknown_reason": {
+                "$ref": "#/$defs/non_blank_reason"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "derivation": {
+                "const": "origin"
+              }
+            },
+            "required": [
+              "derivation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "derived_from_source_ids": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "derivation": {
+                "enum": [
+                  "mirror",
+                  "syndicated",
+                  "aggregated"
+                ]
+              }
+            },
+            "required": [
+              "derivation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "derived_from_source_ids": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "legal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "access",
+        "licence",
+        "robots",
+        "terms"
+      ],
+      "properties": {
+        "access": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "classification",
+            "content_login_required",
+            "terms_url"
+          ],
+          "properties": {
+            "classification": {
+              "const": "public"
+            },
+            "content_login_required": {
+              "const": false
+            },
+            "terms_url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://",
+              "maxLength": 2048
+            }
+          }
+        },
+        "licence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "identifier",
+            "name",
+            "terms_url",
+            "redistribution",
+            "retention",
+            "attribution_required",
+            "unknown_reason"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "known",
+                "unknown"
+              ]
+            },
+            "identifier": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "name": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "terms_url": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https?://",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "redistribution": {
+              "type": "string",
+              "enum": [
+                "permitted",
+                "citation_only",
+                "metadata_only",
+                "restricted",
+                "unknown"
+              ]
+            },
+            "retention": {
+              "type": "string",
+              "enum": [
+                "project_lifetime",
+                "evidence_spans_only",
+                "metadata_only",
+                "restricted",
+                "unknown"
+              ]
+            },
+            "attribution_required": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "unknown_reason": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/non_blank_reason"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "known"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "terms_url": {
+                    "type": "string"
+                  },
+                  "redistribution": {
+                    "not": {
+                      "const": "unknown"
+                    }
+                  },
+                  "retention": {
+                    "not": {
+                      "const": "unknown"
+                    }
+                  },
+                  "attribution_required": {
+                    "type": "boolean"
+                  },
+                  "unknown_reason": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "identifier": {
+                    "type": "null"
+                  },
+                  "name": {
+                    "type": "null"
+                  },
+                  "terms_url": {
+                    "type": "null"
+                  },
+                  "redistribution": {
+                    "const": "unknown"
+                  },
+                  "retention": {
+                    "const": "unknown"
+                  },
+                  "attribution_required": {
+                    "type": "null"
+                  },
+                  "unknown_reason": {
+                    "$ref": "#/$defs/non_blank_reason"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "robots": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "checked_at",
+            "user_agent",
+            "unknown_reason"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "respected",
+                "not_applicable",
+                "disallowed",
+                "unknown"
+              ]
+            },
+            "checked_at": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "user_agent": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unknown_reason": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/non_blank_reason"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "respected"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "checked_at": {
+                    "type": "string"
+                  },
+                  "user_agent": {
+                    "type": "string"
+                  },
+                  "unknown_reason": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "not_applicable"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "checked_at": {
+                    "type": "null"
+                  },
+                  "user_agent": {
+                    "type": "null"
+                  },
+                  "unknown_reason": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "unknown"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "checked_at": {
+                    "type": "null"
+                  },
+                  "user_agent": {
+                    "type": "null"
+                  },
+                  "unknown_reason": {
+                    "$ref": "#/$defs/non_blank_reason"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "disallowed"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "checked_at": {
+                    "type": "string"
+                  },
+                  "user_agent": {
+                    "type": "string"
+                  },
+                  "unknown_reason": {
+                    "$ref": "#/$defs/non_blank_reason"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "terms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "url",
+            "version",
+            "reviewed_at",
+            "unknown_reason"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "accepted",
+                "restricted",
+                "rejected",
+                "unknown"
+              ]
+            },
+            "url": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https?://",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "version": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reviewed_at": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unknown_reason": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/non_blank_reason"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "unknown"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "url": {
+                    "type": "null"
+                  },
+                  "version": {
+                    "type": "null"
+                  },
+                  "reviewed_at": {
+                    "type": "null"
+                  },
+                  "unknown_reason": {
+                    "$ref": "#/$defs/non_blank_reason"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "reviewed_at": {
+                    "type": "string"
+                  },
+                  "unknown_reason": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jurisdiction_scope",
+        "jurisdictions",
+        "jurisdiction_unknown_reason",
+        "languages",
+        "language_unknown_reason"
+      ],
+      "properties": {
+        "jurisdiction_scope": {
+          "type": "string",
+          "enum": [
+            "global",
+            "explicit",
+            "unknown"
+          ]
+        },
+        "jurisdictions": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 249,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "AD",
+              "AE",
+              "AF",
+              "AG",
+              "AI",
+              "AL",
+              "AM",
+              "AO",
+              "AQ",
+              "AR",
+              "AS",
+              "AT",
+              "AU",
+              "AW",
+              "AX",
+              "AZ",
+              "BA",
+              "BB",
+              "BD",
+              "BE",
+              "BF",
+              "BG",
+              "BH",
+              "BI",
+              "BJ",
+              "BL",
+              "BM",
+              "BN",
+              "BO",
+              "BQ",
+              "BR",
+              "BS",
+              "BT",
+              "BV",
+              "BW",
+              "BY",
+              "BZ",
+              "CA",
+              "CC",
+              "CD",
+              "CF",
+              "CG",
+              "CH",
+              "CI",
+              "CK",
+              "CL",
+              "CM",
+              "CN",
+              "CO",
+              "CR",
+              "CU",
+              "CV",
+              "CW",
+              "CX",
+              "CY",
+              "CZ",
+              "DE",
+              "DJ",
+              "DK",
+              "DM",
+              "DO",
+              "DZ",
+              "EC",
+              "EE",
+              "EG",
+              "EH",
+              "ER",
+              "ES",
+              "ET",
+              "FI",
+              "FJ",
+              "FK",
+              "FM",
+              "FO",
+              "FR",
+              "GA",
+              "GB",
+              "GD",
+              "GE",
+              "GF",
+              "GG",
+              "GH",
+              "GI",
+              "GL",
+              "GM",
+              "GN",
+              "GP",
+              "GQ",
+              "GR",
+              "GS",
+              "GT",
+              "GU",
+              "GW",
+              "GY",
+              "HK",
+              "HM",
+              "HN",
+              "HR",
+              "HT",
+              "HU",
+              "ID",
+              "IE",
+              "IL",
+              "IM",
+              "IN",
+              "IO",
+              "IQ",
+              "IR",
+              "IS",
+              "IT",
+              "JE",
+              "JM",
+              "JO",
+              "JP",
+              "KE",
+              "KG",
+              "KH",
+              "KI",
+              "KM",
+              "KN",
+              "KP",
+              "KR",
+              "KW",
+              "KY",
+              "KZ",
+              "LA",
+              "LB",
+              "LC",
+              "LI",
+              "LK",
+              "LR",
+              "LS",
+              "LT",
+              "LU",
+              "LV",
+              "LY",
+              "MA",
+              "MC",
+              "MD",
+              "ME",
+              "MF",
+              "MG",
+              "MH",
+              "MK",
+              "ML",
+              "MM",
+              "MN",
+              "MO",
+              "MP",
+              "MQ",
+              "MR",
+              "MS",
+              "MT",
+              "MU",
+              "MV",
+              "MW",
+              "MX",
+              "MY",
+              "MZ",
+              "NA",
+              "NC",
+              "NE",
+              "NF",
+              "NG",
+              "NI",
+              "NL",
+              "NO",
+              "NP",
+              "NR",
+              "NU",
+              "NZ",
+              "OM",
+              "PA",
+              "PE",
+              "PF",
+              "PG",
+              "PH",
+              "PK",
+              "PL",
+              "PM",
+              "PN",
+              "PR",
+              "PS",
+              "PT",
+              "PW",
+              "PY",
+              "QA",
+              "RE",
+              "RO",
+              "RS",
+              "RU",
+              "RW",
+              "SA",
+              "SB",
+              "SC",
+              "SD",
+              "SE",
+              "SG",
+              "SH",
+              "SI",
+              "SJ",
+              "SK",
+              "SL",
+              "SM",
+              "SN",
+              "SO",
+              "SR",
+              "SS",
+              "ST",
+              "SV",
+              "SX",
+              "SY",
+              "SZ",
+              "TC",
+              "TD",
+              "TF",
+              "TG",
+              "TH",
+              "TJ",
+              "TK",
+              "TL",
+              "TM",
+              "TN",
+              "TO",
+              "TR",
+              "TT",
+              "TV",
+              "TW",
+              "TZ",
+              "UA",
+              "UG",
+              "UM",
+              "US",
+              "UY",
+              "UZ",
+              "VA",
+              "VC",
+              "VE",
+              "VG",
+              "VI",
+              "VN",
+              "VU",
+              "WF",
+              "WS",
+              "YE",
+              "YT",
+              "ZA",
+              "ZM",
+              "ZW"
+            ]
+          }
+        },
+        "jurisdiction_unknown_reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/non_blank_reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "languages": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$",
+            "minLength": 2,
+            "maxLength": 64
+          }
+        },
+        "language_unknown_reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/non_blank_reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "jurisdiction_scope": {
+                "const": "global"
+              }
+            },
+            "required": [
+              "jurisdiction_scope"
+            ]
+          },
+          "then": {
+            "properties": {
+              "jurisdictions": {
+                "maxItems": 0
+              },
+              "jurisdiction_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "jurisdiction_scope": {
+                "const": "explicit"
+              }
+            },
+            "required": [
+              "jurisdiction_scope"
+            ]
+          },
+          "then": {
+            "properties": {
+              "jurisdictions": {
+                "minItems": 1
+              },
+              "jurisdiction_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "jurisdiction_scope": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "jurisdiction_scope"
+            ]
+          },
+          "then": {
+            "properties": {
+              "jurisdictions": {
+                "maxItems": 0
+              },
+              "jurisdiction_unknown_reason": {
+                "$ref": "#/$defs/non_blank_reason"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "languages": {
+                "maxItems": 0
+              }
+            },
+            "required": [
+              "languages"
+            ]
+          },
+          "then": {
+            "properties": {
+              "language_unknown_reason": {
+                "$ref": "#/$defs/non_blank_reason"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "language_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "validity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid_from",
+        "valid_from_unknown_reason",
+        "valid_to",
+        "valid_to_state",
+        "valid_to_unknown_reason"
+      ],
+      "properties": {
+        "valid_from": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid_from_unknown_reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/non_blank_reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid_to": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid_to_state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "known",
+            "unknown"
+          ]
+        },
+        "valid_to_unknown_reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/non_blank_reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "valid_from": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "valid_from"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valid_from_unknown_reason": {
+                "$ref": "#/$defs/non_blank_reason"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "valid_from_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valid_to_state": {
+                "const": "open"
+              }
+            },
+            "required": [
+              "valid_to_state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valid_to": {
+                "type": "null"
+              },
+              "valid_to_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valid_to_state": {
+                "const": "known"
+              }
+            },
+            "required": [
+              "valid_to_state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valid_to": {
+                "type": "string"
+              },
+              "valid_to_unknown_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valid_to_state": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "valid_to_state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valid_to": {
+                "type": "null"
+              },
+              "valid_to_unknown_reason": {
+                "$ref": "#/$defs/non_blank_reason"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "reason"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "ineligible",
+            "suspended",
+            "retired"
+          ]
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/non_blank_reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "active"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reason": {
+                "$ref": "#/$defs/non_blank_reason"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "source_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "non_blank_label": {
+      "type": "string",
+      "pattern": "\\S",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "non_blank_reason": {
+      "type": "string",
+      "pattern": "\\S",
+      "minLength": 1,
+      "maxLength": 1024
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eligibility": {
+            "properties": {
+              "producer_use": {
+                "const": "evidence"
+              }
+            },
+            "required": [
+              "producer_use"
+            ]
+          }
+        },
+        "required": [
+          "eligibility"
+        ]
+      },
+      "then": {
+        "properties": {
+          "adapter": {
+            "type": "object"
+          },
+          "predicate_authority": {
+            "minItems": 1
+          },
+          "independence": {
+            "properties": {
+              "state": {
+                "const": "known"
+              }
+            }
+          },
+          "legal": {
+            "properties": {
+              "licence": {
+                "properties": {
+                  "state": {
+                    "const": "known"
+                  },
+                  "retention": {
+                    "const": "project_lifetime"
+                  }
+                }
+              },
+              "terms": {
+                "properties": {
+                  "status": {
+                    "const": "accepted"
+                  }
+                }
+              }
+            }
+          },
+          "status": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "active",
+                  "suspended",
+                  "retired"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eligibility": {
+            "properties": {
+              "producer_use": {
+                "const": "lead_only"
+              }
+            },
+            "required": [
+              "producer_use"
+            ]
+          }
+        },
+        "required": [
+          "eligibility"
+        ]
+      },
+      "then": {
+        "properties": {
+          "adapter": {
+            "type": "object"
+          },
+          "predicate_authority": {
+            "maxItems": 0
+          },
+          "status": {
+            "properties": {
+              "state": {
+                "const": "active"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eligibility": {
+            "properties": {
+              "producer_use": {
+                "const": "forbidden"
+              }
+            },
+            "required": [
+              "producer_use"
+            ]
+          }
+        },
+        "required": [
+          "eligibility"
+        ]
+      },
+      "then": {
+        "properties": {
+          "adapter": {
+            "type": "null"
+          },
+          "predicate_authority": {
+            "maxItems": 0
+          },
+          "status": {
+            "properties": {
+              "state": {
+                "const": "ineligible"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "search"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "adapter": {
+            "type": "object",
+            "properties": {
+              "transport": {
+                "const": "search"
+              }
+            }
+          },
+          "eligibility": {
+            "properties": {
+              "source_class": {
+                "const": "discovery"
+              },
+              "producer_use": {
+                "const": "lead_only"
+              }
+            }
+          },
+          "predicate_authority": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "reference_aggregator"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "adapter": {
+            "type": "null"
+          },
+          "eligibility": {
+            "properties": {
+              "source_class": {
+                "const": "reference"
+              },
+              "producer_use": {
+                "const": "forbidden"
+              }
+            }
+          },
+          "predicate_authority": {
+            "maxItems": 0
+          },
+          "status": {
+            "properties": {
+              "state": {
+                "const": "ineligible"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "source_key": {
+            "enum": [
+              "opensanctions",
+              "financial-crime-screening-mcp",
+              "prelinked-sanctions-graph"
+            ]
+          }
+        },
+        "required": [
+          "source_key"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "reference_aggregator"
+          },
+          "adapter": {
+            "type": "null"
+          },
+          "eligibility": {
+            "properties": {
+              "source_class": {
+                "const": "reference"
+              },
+              "producer_use": {
+                "const": "forbidden"
+              }
+            }
+          },
+          "predicate_authority": {
+            "maxItems": 0
+          },
+          "status": {
+            "properties": {
+              "state": {
+                "const": "ineligible"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "independence": {
+                "properties": {
+                  "state": {
+                    "const": "unknown"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            },
+            "required": [
+              "independence"
+            ]
+          },
+          {
+            "properties": {
+              "legal": {
+                "properties": {
+                  "licence": {
+                    "properties": {
+                      "state": {
+                        "const": "unknown"
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  }
+                },
+                "required": [
+                  "licence"
+                ]
+              }
+            },
+            "required": [
+              "legal"
+            ]
+          },
+          {
+            "properties": {
+              "legal": {
+                "properties": {
+                  "terms": {
+                    "properties": {
+                      "status": {
+                        "const": "unknown"
+                      }
+                    },
+                    "required": [
+                      "status"
+                    ]
+                  }
+                },
+                "required": [
+                  "terms"
+                ]
+              }
+            },
+            "required": [
+              "legal"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "eligibility": {
+            "properties": {
+              "producer_use": {
+                "const": "forbidden"
+              }
+            }
+          },
+          "status": {
+            "properties": {
+              "state": {
+                "const": "ineligible"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "legal": {
+            "properties": {
+              "robots": {
+                "properties": {
+                  "state": {
+                    "const": "disallowed"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            },
+            "required": [
+              "robots"
+            ]
+          }
+        },
+        "required": [
+          "legal"
+        ]
+      },
+      "then": {
+        "properties": {
+          "eligibility": {
+            "properties": {
+              "producer_use": {
+                "const": "forbidden"
+              }
+            }
+          },
+          "status": {
+            "properties": {
+              "state": {
+                "const": "ineligible"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "properties": {
+              "state": {
+                "const": "retired"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "validity": {
+            "properties": {
+              "valid_to_state": {
+                "const": "known"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "x-nodetrust-cross-field-constraints": [
+    {
+      "operation": "date_time_not_before",
+      "left": "validity.valid_to",
+      "right": "validity.valid_from",
+      "when": "both_non_null"
+    },
+    {
+      "operation": "origin_contains_self_only",
+      "source": "source_id",
+      "derivation": "independence.derivation",
+      "origins": "independence.origin_source_ids",
+      "when": "origin"
+    }
+  ],
+  "x-nodetrust-stable-ordering": [
+    {
+      "path": "predicate_authority",
+      "key": "predicate"
+    },
+    {
+      "path": "independence.origin_source_ids",
+      "key": "$value"
+    },
+    {
+      "path": "independence.derived_from_source_ids",
+      "key": "$value"
+    },
+    {
+      "path": "coverage.jurisdictions",
+      "key": "$value"
+    },
+    {
+      "path": "coverage.languages",
+      "key": "$value"
+    }
+  ]
+}

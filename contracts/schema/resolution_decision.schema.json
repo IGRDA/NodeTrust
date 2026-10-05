@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/resolution_decision.schema.json",
+  "title": "ResolutionDecision",
+  "description": "CTR-010. Three outcomes, not two. Abstain is a success state. See DOM-006.",
+  "type": "object",
+  "required": ["decision_id", "left_ref", "right_ref", "outcome", "method", "decided_at", "decider_version"],
+  "additionalProperties": false,
+  "properties": {
+    "decision_id": { "type": "string", "format": "uuid" },
+    "left_ref":    { "type": "string" },
+    "right_ref":   { "type": "string" },
+    "outcome":     { "type": "string", "enum": ["merge", "distinct", "abstain"],
+                     "description": "INV-054: abstain is recorded, never silently dropped. A low abstain rate is a warning, not an achievement." },
+    "method":      { "type": "string", "enum": ["strong_identifier", "contextual", "manual", "probabilistic"],
+                     "description": "INV-053: embeddings and fuzzy matching generate candidates; they never appear here as the deciding method." },
+    "evidence_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+    "signals": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "shared_strong_identifier": { "type": ["string", "null"] },
+        "jurisdiction_match":  { "type": ["boolean", "null"] },
+        "incorporation_date_match": { "type": ["boolean", "null"] },
+        "officer_overlap":     { "type": ["integer", "null"] },
+        "address_match":       { "type": ["boolean", "null"] },
+        "temporal_plausible":  { "type": ["boolean", "null"] },
+        "name_similarity":     { "type": ["number", "null"],
+                                 "description": "INV-050: never sufficient alone, especially for people." },
+        "shared_domain":       { "type": ["boolean", "null"],
+                                 "description": "INV-051: evidence, never an identity key. A holding company and its subsidiaries may share one site." }
+      }
+    },
+    "abstain_reason":  { "type": ["string", "null"] },
+    "promotes_placeholder": { "type": ["boolean", "null"],
+                     "description": "Placeholder promotion is a merge decision with the same bar (BEH-016)." },
+    "reversible_snapshot": { "type": ["object", "null"], "additionalProperties": true,
+                     "description": "INV-055: prior identities retained so a merge can be undone." },
+    "decided_at":      { "type": "string", "format": "date-time" },
+    "decider_version": { "type": "string" }
+  }
+}

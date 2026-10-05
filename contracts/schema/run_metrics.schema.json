@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.dev/contracts/schema/run_metrics.schema.json",
+  "title": "RunMetrics",
+  "description": "Immutable, comparable measurements for one evaluation run. Every metric declares both its data tier and evaluation quadrant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "config_hash",
+    "dataset",
+    "evaluation_started_at",
+    "evaluation_completed_at",
+    "metrics"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "#/$defs/semanticVersion"
+    },
+    "run_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "config_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "dataset": {
+      "$ref": "#/$defs/datasetIdentity"
+    },
+    "evaluation_started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "evaluation_completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/metric"
+      }
+    }
+  },
+  "x-nodetrust-unique-by": [
+    {
+      "collection": "metrics",
+      "fields": [
+        "metric_name",
+        "metric_version"
+      ]
+    }
+  ],
+  "x-nodetrust-cross-field-constraints": [
+    {
+      "operation": "date_time_not_before",
+      "left": "evaluation_completed_at",
+      "right": "evaluation_started_at",
+      "when": "both_non_null"
+    }
+  ],
+  "$defs": {
+    "nonBlankString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "semanticVersion": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$"
+    },
+    "datasetIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset_id",
+        "dataset_version"
+      ],
+      "properties": {
+        "dataset_id": {
+          "$ref": "#/$defs/nonBlankString"
+        },
+        "dataset_version": {
+          "$ref": "#/$defs/nonBlankString"
+        }
+      }
+    },
+    "referenceCollection": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonBlankString"
+      }
+    },
+    "numberValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "const": "number"
+        },
+        "value": {
+          "type": "number",
+          "format": "finite-number"
+        }
+      }
+    },
+    "seriesPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "period",
+        "value"
+      ],
+      "properties": {
+        "period": {
+          "type": "string",
+          "format": "date"
+        },
+        "value": {
+          "type": "number",
+          "format": "finite-number"
+        }
+      }
+    },
+    "seriesValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "points"
+      ],
+      "properties": {
+        "kind": {
+          "const": "series"
+        },
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/seriesPoint"
+          }
+        }
+      },
+      "x-nodetrust-unique-by": [
+        {
+          "collection": "points",
+          "fields": [
+            "period"
+          ]
+        }
+      ]
+    },
+    "booleanValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "const": "boolean"
+        },
+        "value": {
+          "type": "boolean"
+        }
+      }
+    },
+    "textValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "const": "text"
+        },
+        "value": {
+          "$ref": "#/$defs/nonBlankString"
+        }
+      }
+    },
+    "unavailableValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "reason"
+      ],
+      "properties": {
+        "kind": {
+          "const": "unavailable"
+        },
+        "reason": {
+          "$ref": "#/$defs/nonBlankString"
+        }
+      }
+    },
+    "metricValue": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/numberValue"
+        },
+        {
+          "$ref": "#/$defs/seriesValue"
+        },
+        {
+          "$ref": "#/$defs/booleanValue"
+        },
+        {
+          "$ref": "#/$defs/textValue"
+        },
+        {
+          "$ref": "#/$defs/unavailableValue"
+        }
+      ]
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric_name",
+        "metric_version",
+        "tier",
+        "quadrant",
+        "value",
+        "unit",
+        "direction",
+        "sample_count",
+        "evidence_refs",
+        "artifact_refs"
+      ],
+      "properties": {
+        "metric_name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+        },
+        "metric_version": {
+          "$ref": "#/$defs/semanticVersion"
+        },
+        "tier": {
+          "enum": [
+            "T0",
+            "T1",
+            "T2",
+            "T3"
+          ]
+        },
+        "quadrant": {
+          "enum": [
+            "①",
+            "②",
+            "③",
+            "④"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/metricValue"
+        },
+        "unit": {
+          "$ref": "#/$defs/nonBlankString"
+        },
+        "direction": {
+          "enum": [
+            "higher_is_better",
+            "lower_is_better",
+            "target",
+            "descriptive"
+          ]
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence_refs": {
+          "$ref": "#/$defs/referenceCollection"
+        },
+        "artifact_refs": {
+          "$ref": "#/$defs/referenceCollection"
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "evidence_refs": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "artifact_refs": {
+              "minItems": 1
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "metric_name": {
+                "enum": [
+                  "daily_increment_precision",
+                  "daily_increment_recall"
+                ]
+              }
+            },
+            "required": [
+              "metric_name"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/seriesValue"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

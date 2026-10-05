@@ -1,0 +1,9 @@
+[project]
+name = "nodetrust-sources"
+version = "0.1.0"
+description = "NodeTrust source port and adapters"
+requires-python = "==3.12.13"
+dependencies = [
+  "nodetrust-contracts-codegen==0.1.0",
+  "httpx==0.28.1",
+]

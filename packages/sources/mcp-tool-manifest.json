@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "tools": [
+    {
+      "description": "Fetch one web document through the Source port for preservation and temporal validation.",
+      "description_sha256": "75f874f31a31580268dd0f315a930e6341504510fbe2ed5fab970a86e1407dee",
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "role": "browser-fetch",
+      "server": "playwright",
+      "tool": "browser.fetch",
+      "version": "1.62.0"
+    },
+    {
+      "description": "Extract structured document content behind the Source port without making adjudication decisions.",
+      "description_sha256": "74bee28b42343ba54ff6942d209f80575f05891eb29c969da89909a8f7dd0784",
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
+      "role": "extraction",
+      "server": "crawl4ai",
+      "tool": "document.extract",
+      "version": "0.9.3"
+    },
+    {
+      "description": "Search for candidate source leads behind the Source port; results are not evidence.",
+      "description_sha256": "38e101ed6b931877d302295b077c3ec03c13cc2187fa23e0b2ab7b16338e4b55",
+      "parameter_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "role": "search-leads",
+      "server": "tavily",
+      "tool": "search.leads",
+      "version": "0.8.1"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/predicate.schema.json",
+  "title": "PredicateDefinition",
+  "description": "CTR-003. The registry of typed relationships. Categories are presentation; predicates are the contract; display labels are data, not client string transformations. See DOM-002 and ADR-0064.",
+  "type": "object",
+  "required": [
+    "predicate_id",
+    "category",
+    "direction_verb",
+    "display_label",
+    "subject_types",
+    "object_types",
+    "symmetric",
+    "authority_ranking",
+    "creation_bar",
+    "retirement_bar",
+    "taxonomy_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "predicate_id": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z_]*[A-Z]$",
+      "not": {
+        "enum": [
+          "CONNECTED_WITH",
+          "LINKED_TO",
+          "ASSOCIATED_WITH",
+          "PARTNERED_WITH",
+          "RELATED_TO"
+        ]
+      },
+      "description": "INV-011: vague predicates are banned. The ban is enforced here, not described."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Parents",
+        "Ownership, Control & Organizational Structure",
+        "Leadership & Management",
+        "Facilitation & Support",
+        "Business Associates",
+        "Financial Relationships",
+        "Contact Information",
+        "Activities",
+        "Transactions"
+      ],
+      "description": "Presentation category; predicates define relationship semantics."
+    },
+    "display_label": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "ADR-0064. The directed verb phrase drawn on an arrow, e.g. 'Direct parent of'. The single source of every relationship label the product renders."
+    },
+    "direction_verb": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "ADR-0064. The subject-to-object reading used in prose, e.g. 'is the direct parent of'."
+    },
+    "subject_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "object_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "symmetric": {
+      "type": "boolean",
+      "description": "Almost always false. Direction is meaning."
+    },
+    "required_qualifiers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "optional_qualifiers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "temporal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "valid_from_required": {
+          "type": "boolean",
+          "default": true
+        },
+        "valid_to_nullable": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "authority_ranking": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "description": "PER PREDICATE, strongest first. A registry outranks a press release for OWNS; the reverse holds for a leadership announcement. There is no global site trust score."
+    },
+    "creation_bar": {
+      "type": "string",
+      "enum": [
+        "corroborated",
+        "single_authoritative"
+      ]
+    },
+    "retirement_bar": {
+      "type": "string",
+      "enum": [
+        "positive_evidence_only"
+      ],
+      "description": "INV-020. There is deliberately only one legal value."
+    },
+    "propagates_exposure": {
+      "type": "string",
+      "enum": [
+        "by_percentage",
+        "fully",
+        "not_at_all"
+      ],
+      "description": "DOM-005. Commercial relationships do not propagate automatically."
+    },
+    "taxonomy_version": {
+      "type": "string"
+    }
+  }
+}

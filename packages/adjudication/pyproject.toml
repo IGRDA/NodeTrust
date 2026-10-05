@@ -1,0 +1,6 @@
+[project]
+name = "nodetrust-adjudication"
+version = "0.1.0"
+description = "NodeTrust claim adjudication"
+requires-python = "==3.12.13"
+dependencies = ["nodetrust-resolution==0.1.0"]

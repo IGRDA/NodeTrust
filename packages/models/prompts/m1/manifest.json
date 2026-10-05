@@ -1,0 +1,41 @@
+{
+  "manifest_version": "1.0.0",
+  "prompts": [
+    {
+      "path": "adjudicator.md",
+      "role": "adjudicator",
+      "sha256": "c12bf9cc53ff2909259c8200f45d0f7c04cff6bd82434906f9283d3219d89da3",
+      "version": "1.0.0"
+    },
+    {
+      "path": "extractor.md",
+      "role": "extractor",
+      "sha256": "64d8a38d14970903659bc5de77db4dfc88d6f39dbce880bef6b098d70be77295",
+      "version": "1.0.0"
+    },
+    {
+      "path": "judge.md",
+      "role": "judge",
+      "sha256": "70f1f70196b084cb442d544a67f5430f3e342e99347faab8d5bf8330521d54b2",
+      "version": "1.0.0"
+    },
+    {
+      "path": "planner.md",
+      "role": "planner",
+      "sha256": "1e128108f8e0ecd82cfea944ff9292ba382e1b04afa30c135996620f875569a3",
+      "version": "1.0.0"
+    },
+    {
+      "path": "researcher.md",
+      "role": "researcher",
+      "sha256": "5785c5ef7dafa63c67b7218927d043a329b72e68718928ef8aab8148a3a2c7f0",
+      "version": "1.0.0"
+    },
+    {
+      "path": "resolver.md",
+      "role": "resolver",
+      "sha256": "6ecaf1943c60e23693dc31b3ae03bda837ee614d391b18d1f9804820cfa9c731",
+      "version": "1.0.0"
+    }
+  ]
+}

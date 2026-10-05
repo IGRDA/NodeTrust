@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/watch_target.schema.json",
+  "title": "WatchTarget",
+  "description": "CTR-014. A durable, capability-neutral watch target with explicit scheduling, source policy, verification state, yield, and bitemporal history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "watch_target_id",
+    "target",
+    "predicate_scope",
+    "source_policy",
+    "cadence_days",
+    "next_check_at",
+    "priority",
+    "yield_score",
+    "consecutive_empty",
+    "consecutive_failures",
+    "verification",
+    "status",
+    "valid_from",
+    "valid_from_unknown_reason",
+    "valid_to",
+    "recorded_from",
+    "recorded_to"
+  ],
+  "x-nodetrust-cross-field-constraints": [
+    {
+      "operation": "date_time_not_before",
+      "left": "valid_to",
+      "right": "valid_from",
+      "when": "both_non_null"
+    },
+    {
+      "operation": "date_time_not_before",
+      "left": "recorded_to",
+      "right": "recorded_from",
+      "when": "both_non_null"
+    },
+    {
+      "operation": "date_time_not_before",
+      "left": "next_check_at",
+      "right": "status.backoff_until",
+      "when": "both_non_null"
+    }
+  ],
+  "properties": {
+    "watch_target_id": {
+      "type": "string",
+      "format": "uuid",
+      "readOnly": true
+    },
+    "target": { "$ref": "#/$defs/target" },
+    "predicate_scope": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]*$"
+      },
+      "description": "Explicit predicate names to verify. This scope bounds research; it is not a source observation."
+    },
+    "source_policy": { "$ref": "#/$defs/source_policy" },
+    "cadence_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90,
+      "description": "OPS-001 scheduling cadence in whole days; distinct from evidence and validity clocks."
+    },
+    "next_check_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Planner scheduling time. Null only for an ended target."
+    },
+    "priority": { "$ref": "#/$defs/priority" },
+    "yield_score": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Nonnegative decayed evidence yield. Zero is an observed numeric value, never an unknown sentinel."
+    },
+    "consecutive_empty": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "consecutive_failures": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "verification": { "$ref": "#/$defs/verification" },
+    "status": { "$ref": "#/$defs/status" },
+    "valid_from": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "valid_from_unknown_reason": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "valid_to": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "recorded_from": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recorded_to": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "required": ["valid_from", "valid_from_unknown_reason"],
+          "properties": {
+            "valid_from": { "type": "string" },
+            "valid_from_unknown_reason": { "type": "null" }
+          }
+        },
+        {
+          "required": ["valid_from", "valid_from_unknown_reason"],
+          "properties": {
+            "valid_from": { "type": "null" },
+            "valid_from_unknown_reason": { "type": "string" }
+          }
+        }
+      ]
+    },
+    {
+      "if": {
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "required": ["state"],
+            "properties": {
+              "state": {
+                "enum": ["active", "demoted", "quarantined"]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "next_check_at": { "type": "string" },
+          "valid_to": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "required": ["state"],
+            "properties": {
+              "state": { "const": "ended" }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "next_check_at": { "type": "null" },
+          "valid_to": { "type": "string" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "target": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "party_id"],
+          "properties": {
+            "kind": { "const": "company" },
+            "party_id": { "type": "string", "format": "uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "party_id"],
+          "properties": {
+            "kind": { "const": "person" },
+            "party_id": { "type": "string", "format": "uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "portfolio_id"],
+          "properties": {
+            "kind": { "const": "portfolio" },
+            "portfolio_id": { "type": "string", "format": "uuid" }
+          }
+        }
+      ]
+    },
+    "source_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy_id", "hash_algorithm", "policy_hash"],
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Versioned source-policy identifier."
+        },
+        "hash_algorithm": { "const": "sha256" },
+        "policy_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "priority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rank", "reason"],
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "verification": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "reason"],
+          "properties": {
+            "state": { "const": "never_checked" },
+            "reason": { "const": "not_yet_checked" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "last_verified_at"],
+          "properties": {
+            "state": { "const": "verified" },
+            "last_verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "reason"],
+          "properties": {
+            "state": { "const": "unknown" },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          }
+        }
+      ]
+    },
+    "status": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state"],
+          "properties": {
+            "state": { "const": "active" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "reason", "demoted_at"],
+          "properties": {
+            "state": { "const": "demoted" },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "demoted_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason",
+            "quarantined_at",
+            "backoff_until"
+          ],
+          "properties": {
+            "state": { "const": "quarantined" },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "quarantined_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "backoff_until": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "reason"],
+          "properties": {
+            "state": { "const": "ended" },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "operator_deactivated",
+                "portfolio_removed",
+                "source_decommissioned",
+                "superseded",
+                "target_deceased",
+                "target_dissolved",
+                "watch_scope_completed"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

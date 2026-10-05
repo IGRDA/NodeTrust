@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "$id": "https://nodetrust.local/schema/knowledge_proposal_decision.schema.json",
+  "title": "KnowledgeProposalDecision",
+  "properties": {
+    "proposal_hash": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "prepare",
+        "approve",
+        "dismiss",
+        "confirm",
+        "cancel",
+        "undo"
+      ]
+    },
+    "batch_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "proposal_hash",
+    "action"
+  ]
+}

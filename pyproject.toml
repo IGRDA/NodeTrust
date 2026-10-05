@@ -1,0 +1,90 @@
+[project]
+name = "nodetrust-workspace"
+version = "0.1.0"
+description = "Evidence-backed company intelligence workbench"
+requires-python = "==3.12.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "hypothesis==6.138.15",
+  "import-linter==2.7.0",
+  "mypy==1.17.1",
+  "pytest==9.0.3",
+  "pytest-bdd==8.1.0",
+  "pytest-cov==6.2.1",
+  "ruff==0.12.11",
+  "types-jsonschema==4.26.0.20260518",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+  "packages/*",
+  "apps/api",
+  "apps/worker",
+  "apps/mcp-server",
+  "apps/cli",
+]
+
+[tool.uv.sources]
+nodetrust-contracts-codegen = { workspace = true }
+nodetrust-domain = { workspace = true }
+nodetrust-storage = { workspace = true }
+nodetrust-graph-projection = { workspace = true }
+nodetrust-sources = { workspace = true }
+nodetrust-resolution = { workspace = true }
+nodetrust-adjudication = { workspace = true }
+nodetrust-maintainer = { workspace = true }
+nodetrust-orchestration = { workspace = true }
+nodetrust-models = { workspace = true }
+nodetrust-observability = { workspace = true }
+nodetrust-evals = { workspace = true }
+nodetrust-simulation = { workspace = true }
+nodetrust-api = { workspace = true }
+nodetrust-worker = { workspace = true }
+nodetrust-mcp-server = { workspace = true }
+nodetrust-cli = { workspace = true }
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+explicit_package_bases = true
+mypy_path = [
+  "packages/contracts-codegen/generated/python",
+  "apps/cli/src",
+  "apps/api/src",
+  "apps/worker/src",
+  "packages/evals/src",
+  "packages/adjudication/src",
+  "packages/maintainer/src",
+  "packages/simulation/src",
+  "packages/models/src",
+  "packages/observability/src",
+  "packages/storage/src",
+  "packages/resolution/src",
+  "packages/contracts-codegen/src",
+  "packages/orchestration/src",
+  "packages/sources/src",
+  "packages/graph-projection/src",
+  "packages/domain/src",
+]
+
+[tool.pytest.ini_options]
+addopts = ["--strict-config", "--strict-markers", "--import-mode=importlib"]
+pythonpath = ["packages/contracts-codegen/tests/contract"]
+testpaths = ["packages", "apps"]
+markers = [
+  "integration: requires local infrastructure",
+  "property: property-based contract coverage",
+  "ui: browser end-to-end contract",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

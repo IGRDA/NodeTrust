@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/exposure.schema.json",
+  "title": "ExposureResult",
+  "description": "CTR-013. Computed, never stored. An interval, never a point. Always carries its derivation path. See DOM-005.",
+  "type": "object",
+  "required": ["entity_id", "topic", "as_of", "lower", "upper", "derivation_path", "computed_from"],
+  "additionalProperties": false,
+  "properties": {
+    "entity_id": { "type": "string", "format": "uuid" },
+    "topic":     { "type": "string", "description": "Hierarchical, e.g. CHINA-FORCED-LABOR/XINJIANG-COTTON." },
+    "as_of":     { "type": "string", "format": "date" },
+
+    "lower": { "type": "number", "minimum": 0, "maximum": 100,
+               "description": "Assumes every unknown segment carries 0%." },
+    "upper": { "type": "number", "minimum": 0, "maximum": 100,
+               "description": "Assumes every unknown segment carries 100%. INV-040: lower <= upper, always." },
+
+    "verdict": { "type": "string", "enum": ["exposed", "clear", "indeterminate"],
+                 "description": "INV-044: 'indeterminate' when lower < threshold <= upper. A first-class answer, not a failure." },
+
+    "unknown_segments": {
+      "type": "array",
+      "description": "The named reason the interval is wide. This is the honest statement of what we do not know.",
+      "items": {
+        "type": "object", "required": ["from_entity_id", "to_entity_id", "reason"],
+        "properties": {
+          "from_entity_id": { "type": "string", "format": "uuid" },
+          "to_entity_id":   { "type": "string", "format": "uuid" },
+          "reason":         { "type": "string", "enum": ["not_disclosed", "source_ambiguous", "not_yet_researched"] }
+        }
+      }
+    },
+
+    "derivation_path": {
+      "type": "array", "minItems": 1,
+      "description": "INV-043: mandatory and non-empty. An exposure number without its path is not shippable.",
+      "items": {
+        "type": "object", "required": ["fact_id", "predicate", "from_entity_id", "to_entity_id"],
+        "properties": {
+          "fact_id":        { "type": "string", "format": "uuid" },
+          "predicate":      { "type": "string" },
+          "from_entity_id": { "type": "string", "format": "uuid" },
+          "to_entity_id":   { "type": "string", "format": "uuid" },
+          "percentage":     { "type": ["number", "null"] },
+          "evidence_ids":   { "type": "array", "items": { "type": "string", "format": "uuid" } }
+        }
+      }
+    },
+
+    "aggregation": { "type": "string", "enum": ["sum_over_paths", "max_single_path"], "default": "sum_over_paths",
+                     "description": "The 50% rule aggregates across ALL paths, not the strongest one." },
+    "computed_from": { "type": "string", "enum": ["postgres_cte", "neo4j"],
+                     "description": "INV-041: the two must agree. Disagreement is a defect." },
+    "policy_version": { "type": ["string", "null"] }
+  }
+}

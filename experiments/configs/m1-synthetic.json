@@ -1,0 +1,298 @@
+{
+  "config_hash": "9bfaa5a98f362422e343e572429de295533c23fda717c1748c43a4f7e8a0de53",
+  "schema_version": "1.0.0",
+  "canonicalization_version": "RFC8785-1.0.0",
+  "software": {
+    "code_commit": "de739f7746aedc9fbb3e0eb1d9f09c716cbeb74a",
+    "dependency_lock_digest": "a4cc47c199b80d764be9ab7697d17920bd0d790ccc46a4571c164d451ca40252"
+  },
+  "world_clock": {
+    "schema_version": "1.0.0",
+    "mode": "synthetic",
+    "as_of": "2026-06-01T23:59:59Z",
+    "seed": 104729,
+    "provenance": {
+      "kind": "scenario",
+      "reference": "10000000-0000-4000-8000-000000000032",
+      "version": "m1-one-day-v1"
+    }
+  },
+  "source_policy": {
+    "policy_version": "1.0.0",
+    "snapshot_digest": "149acb68dbaf7358f3ffbe16e6eac481fe7eeb6cef0fd1aa840f6bbb62c85cb7",
+    "adapters": [
+      {
+        "adapter": "gleif",
+        "version": "0.1.0",
+        "enabled": true
+      },
+      {
+        "adapter": "synthetic",
+        "version": "0.1.0",
+        "enabled": true
+      },
+      {
+        "adapter": "web-fetch",
+        "version": "0.1.0",
+        "enabled": true
+      },
+      {
+        "adapter": "web-search",
+        "version": "0.1.0",
+        "enabled": true
+      }
+    ],
+    "denied_adapters": [
+      "opensanctions",
+      "prelinked_sanctions_graph"
+    ]
+  },
+  "model_assignments": [
+    {
+      "role": "adjudicator",
+      "provider": "openai",
+      "model": "gpt-5-2025-08-07",
+      "version": "2025-08-07",
+      "prompt": {
+        "path": "packages/models/prompts/m1/adjudicator.md",
+        "version": "1.0.0",
+        "sha256": "c12bf9cc53ff2909259c8200f45d0f7c04cff6bd82434906f9283d3219d89da3"
+      },
+      "schema": {
+        "id": "https://nodetrust.local/schema/decision_event.schema.json",
+        "version": "sha256-4798c8c83381feb0709e14037c8516262025b75988bf21dbc84025bbac4eed34",
+        "sha256": "4798c8c83381feb0709e14037c8516262025b75988bf21dbc84025bbac4eed34"
+      },
+      "parameters": {
+        "temperature": 0,
+        "top_p": 1,
+        "max_output_tokens": 2048,
+        "seed": 41004001
+      },
+      "fallback_policy": "forbid"
+    },
+    {
+      "role": "extractor",
+      "provider": "mistral",
+      "model": "mistral-medium-3-5",
+      "version": "26.04",
+      "prompt": {
+        "path": "packages/models/prompts/m1/extractor.md",
+        "version": "1.0.0",
+        "sha256": "64d8a38d14970903659bc5de77db4dfc88d6f39dbce880bef6b098d70be77295"
+      },
+      "schema": {
+        "id": "https://nodetrust.local/schema/claimset.schema.json",
+        "version": "sha256-82d140b3d47c29f46cf7455e64a63d3af1219c903f3fe58a1be467828f578311",
+        "sha256": "82d140b3d47c29f46cf7455e64a63d3af1219c903f3fe58a1be467828f578311"
+      },
+      "parameters": {
+        "temperature": 0,
+        "top_p": 1,
+        "max_output_tokens": 4096,
+        "seed": 41004002
+      },
+      "fallback_policy": "forbid"
+    },
+    {
+      "role": "judge",
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "version": "2025-06-17",
+      "prompt": {
+        "path": "packages/models/prompts/m1/judge.md",
+        "version": "1.0.0",
+        "sha256": "70f1f70196b084cb442d544a67f5430f3e342e99347faab8d5bf8330521d54b2"
+      },
+      "schema": {
+        "id": "https://nodetrust.local/schema/evidence.schema.json",
+        "version": "sha256-aeccc58471f4d2279354dc1dc8a1aae7341d0468ea86d73edfaba4eaf50e82c3",
+        "sha256": "aeccc58471f4d2279354dc1dc8a1aae7341d0468ea86d73edfaba4eaf50e82c3"
+      },
+      "parameters": {
+        "temperature": 0,
+        "top_p": 1,
+        "max_output_tokens": 2048,
+        "seed": 41004003
+      },
+      "fallback_policy": "forbid"
+    },
+    {
+      "role": "planner",
+      "provider": "openai",
+      "model": "gpt-5-2025-08-07",
+      "version": "2025-08-07",
+      "prompt": {
+        "path": "packages/models/prompts/m1/planner.md",
+        "version": "1.0.0",
+        "sha256": "1e128108f8e0ecd82cfea944ff9292ba382e1b04afa30c135996620f875569a3"
+      },
+      "schema": {
+        "id": "https://nodetrust.local/schema/day_plan.schema.json",
+        "version": "sha256-467a3c9c9010364bb021d3e3cd0e404da755484897e63057ca85044c9b3d2cc1",
+        "sha256": "467a3c9c9010364bb021d3e3cd0e404da755484897e63057ca85044c9b3d2cc1"
+      },
+      "parameters": {
+        "temperature": 0,
+        "top_p": 1,
+        "max_output_tokens": 2048,
+        "seed": 41004004
+      },
+      "fallback_policy": "forbid"
+    },
+    {
+      "role": "researcher",
+      "provider": "openai",
+      "model": "gpt-5-2025-08-07",
+      "version": "2025-08-07",
+      "prompt": {
+        "path": "packages/models/prompts/m1/researcher.md",
+        "version": "1.0.0",
+        "sha256": "5785c5ef7dafa63c67b7218927d043a329b72e68718928ef8aab8148a3a2c7f0"
+      },
+      "schema": {
+        "id": "https://nodetrust.local/schema/evidence_pack.schema.json",
+        "version": "sha256-818eb144f9b78674d13761bd8e75855a3486b6a9ec4c7ad31d103ad9e3eaec13",
+        "sha256": "818eb144f9b78674d13761bd8e75855a3486b6a9ec4c7ad31d103ad9e3eaec13"
+      },
+      "parameters": {
+        "temperature": 0,
+        "top_p": 1,
+        "max_output_tokens": 4096,
+        "seed": 41004005
+      },
+      "fallback_policy": "forbid"
+    },
+    {
+      "role": "resolver",
+      "provider": "openai",
+      "model": "gpt-5-2025-08-07",
+      "version": "2025-08-07",
+      "prompt": {
+        "path": "packages/models/prompts/m1/resolver.md",
+        "version": "1.0.0",
+        "sha256": "6ecaf1943c60e23693dc31b3ae03bda837ee614d391b18d1f9804820cfa9c731"
+      },
+      "schema": {
+        "id": "https://nodetrust.local/schema/resolution_decision.schema.json",
+        "version": "sha256-9f39f7a7a8f3bd8b5a4161ccd1466c368296d545393d6c8ba04a07b417e6ae42",
+        "sha256": "9f39f7a7a8f3bd8b5a4161ccd1466c368296d545393d6c8ba04a07b417e6ae42"
+      },
+      "parameters": {
+        "temperature": 0,
+        "top_p": 1,
+        "max_output_tokens": 2048,
+        "seed": 41004006
+      },
+      "fallback_policy": "forbid"
+    }
+  ],
+  "extraction_policy": {
+    "adapter": "nodetrust-extraction/prose-and-structured",
+    "adapter_version": "0.1.0",
+    "policy_version": "1.0.0",
+    "predicate_registry_version": "sha256-4d462cc98a67e82ecc0af4a3d05c4ae18d31e96127ac3590a50d49baf6ba9d80",
+    "max_claims_per_document": 25
+  },
+  "resolution_policy": {
+    "adapter": "nodetrust-resolution/strong-identifier",
+    "adapter_version": "0.1.0",
+    "policy_version": "1.0.0",
+    "merge_threshold_bps": 9000,
+    "abstain_below_bps": 7000
+  },
+  "adjudication_policy": {
+    "adapter": "nodetrust-adjudication/evidence-policy",
+    "adapter_version": "0.1.0",
+    "policy_version": "1.0.0",
+    "evidence_bar_version": "sha256-aeccc58471f4d2279354dc1dc8a1aae7341d0468ea86d73edfaba4eaf50e82c3",
+    "acceptance_threshold_bps": 9000,
+    "minimum_independence_groups": 1
+  },
+  "budgets": {
+    "max_source_requests": 40,
+    "max_model_requests": 40,
+    "max_tokens": 60000,
+    "max_cost_microusd": 2000000,
+    "max_run_seconds": 3600,
+    "max_task_seconds": 300
+  },
+  "semaphores": {
+    "global_research": 1,
+    "model_calls": 1,
+    "per_source": [
+      {
+        "adapter": "gleif",
+        "max_concurrency": 1,
+        "requests_per_minute": 60
+      },
+      {
+        "adapter": "synthetic",
+        "max_concurrency": 1,
+        "requests_per_minute": 60
+      },
+      {
+        "adapter": "web-fetch",
+        "max_concurrency": 1,
+        "requests_per_minute": 60
+      },
+      {
+        "adapter": "web-search",
+        "max_concurrency": 1,
+        "requests_per_minute": 60
+      }
+    ]
+  },
+  "orchestration": {
+    "adapter": "artifact-blackboard",
+    "adapter_version": "0.1.0",
+    "research_adapter": "langgraph",
+    "research_adapter_version": "0.1.0",
+    "concurrency_mode": "deterministic",
+    "retry": {
+      "max_attempts": 1,
+      "backoff_ms": 0,
+      "jitter": "none"
+    },
+    "claimset_key_manifest": {
+      "manifest_version": "1.0.0",
+      "keys": [
+        {
+          "key_id": "producer-signing-key-rfc8032-1",
+          "public_key": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+          "valid_from": "2026-01-01T00:00:00Z",
+          "valid_to": null,
+          "state": "active"
+        }
+      ]
+    }
+  },
+  "storage": {
+    "adapter": "postgresql",
+    "adapter_version": "0.1.0",
+    "migration_version": "0045-document-capture-identity",
+    "mailbox_format_version": "artifact-mailbox-0.1.0",
+    "projection_version": "outbox-projection-0.1.0"
+  },
+  "recording": {
+    "mode": "replay",
+    "format_version": "1.0.0",
+    "recording_set_digest": "d0763ef9361952d643d2bde74ca1a70a83a860d56cb5cbc77dab919526d1cef5",
+    "capture_responses": false,
+    "network_policy": "deny",
+    "on_miss": "incomplete"
+  },
+  "scope": {
+    "feature_ids": [
+      "BEH-003",
+      "BEH-006",
+      "BEH-010"
+    ],
+    "query_classes": [
+      "DELTA",
+      "PROFILE"
+    ],
+    "dataset_version": "791322f17e823c03252d1cc390c689557a12a4b0dc38ca16bff941402da18c82",
+    "target_set_digest": "b8dbe9d1940df450f1799fb36f4d5c5c0d4b7a6709aabe30f0977ea1f2020b26"
+  }
+}

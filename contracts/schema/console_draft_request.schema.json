@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/console_draft_request.schema.json",
+  "title": "ConsoleDraftRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "question",
+    "language",
+    "model_id"
+  ],
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "sql",
+        "cypher"
+      ]
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

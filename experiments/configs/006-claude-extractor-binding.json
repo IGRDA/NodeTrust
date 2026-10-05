@@ -1,0 +1,22 @@
+{
+  "document_type": "runtime_binding",
+  "schema_version": "1.0.0",
+  "binding_id": "71ab384c27f27604cc0409bf254b22d6507a896fa3d5cc814a12798f95f1172b",
+  "config_hash": "925ae98d8ffc0ada89b2474e23bd25956fefaa12173144fb00cd8f6456222f0b",
+  "role": "extractor",
+  "provider": "anthropic",
+  "model": "claude-haiku-4-5-20251001",
+  "model_version": "2025-10-01",
+  "transport": {
+    "kind": "claude_cli",
+    "executable": "/opt/local/bin/claude",
+    "executable_version": "2.1.267",
+    "structured_output_mode": "json_schema",
+    "tool_policy": "forbid",
+    "timeout_seconds": 180,
+    "max_output_bytes": 1048576,
+    "request_limit": 10,
+    "token_limit": 4096
+  },
+  "fallback_policy": "forbid"
+}

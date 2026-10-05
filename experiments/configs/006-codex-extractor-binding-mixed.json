@@ -1,0 +1,22 @@
+{
+  "binding_id": "9b754508989c55f25bbbaf099832a8fb6ecca92bf1a195e3f19823957f24a9da",
+  "document_type": "runtime_binding",
+  "schema_version": "1.0.0",
+  "config_hash": "473ce278546d95da57af06f1181dfc27110aa30e7e7d0db0145552c3e99812e0",
+  "role": "extractor",
+  "provider": "openai",
+  "model": "gpt-5.6-luna",
+  "model_version": "2026-09-10",
+  "transport": {
+    "kind": "codex_cli",
+    "executable": "/opt/homebrew/bin/codex",
+    "executable_version": "0.153.4",
+    "structured_output_mode": "output_schema",
+    "tool_policy": "forbid",
+    "timeout_seconds": 180,
+    "max_output_bytes": 1048576,
+    "request_limit": 10,
+    "token_limit": 4096
+  },
+  "fallback_policy": "forbid"
+}

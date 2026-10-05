@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/query_screen.schema.json",
+  "title": "QueryScreen",
+  "description": "CTR-019. Closed SCREEN request/result boundary retaining every submitted row.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-request": "SCREEN_REQUEST",
+  "x-result": "SCREEN_RESULT",
+  "x-resolved": "resolved",
+  "x-unresolved": "unresolved",
+  "x-duplicate": "duplicate",
+  "x-malformed": "malformed",
+  "properties": {
+    "document_type": {"enum": ["SCREEN_REQUEST", "SCREEN_RESULT"]},
+    "schema_version": {"const": "1.0.0"},
+    "entity_refs": {"type": "array", "items": {"type": "string"}},
+    "as_of": {"type": "string", "format": "date-time"},
+    "topics": {"type": "array", "items": {"type": "string"}},
+    "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
+  },
+  "oneOf": [
+    {"$ref": "#/$defs/request"},
+    {"$ref": "#/$defs/result"}
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_type", "schema_version", "entity_refs", "as_of", "topics"],
+      "properties": {
+        "document_type": {"const": "SCREEN_REQUEST"},
+        "schema_version": {"const": "1.0.0"},
+        "entity_refs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "as_of": {"type": "string", "format": "date-time"},
+        "topics": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_type", "schema_version", "rows"],
+      "properties": {
+        "document_type": {"const": "SCREEN_RESULT"},
+        "schema_version": {"const": "1.0.0"},
+        "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
+      }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "normalized_input", "duplicate_of", "outcome", "priority", "exposure", "coverage", "citations"],
+      "properties": {
+        "input": {"type": "string"},
+        "normalized_input": {"type": ["string", "null"]},
+        "duplicate_of": {"type": ["integer", "null"], "minimum": 0},
+        "outcome": {"enum": ["resolved", "unresolved", "duplicate", "malformed"]},
+        "priority": {"type": ["integer", "null"], "minimum": 1},
+        "exposure": {"$ref": "#/$defs/exposure"},
+        "coverage": {"$ref": "#/$defs/coverage"},
+        "citations": {"type": "array", "items": {"$ref": "https://nodetrust.local/schema/citation_chain.schema.json"}}
+      }
+    },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lower", "upper", "status"],
+      "properties": {
+        "lower": {"type": "number", "minimum": 0, "maximum": 1},
+        "upper": {"type": "number", "minimum": 0, "maximum": 1},
+        "status": {"enum": ["determinate", "indeterminate"]}
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sources_checked", "unresolved"],
+      "properties": {
+        "sources_checked": {"type": "array", "items": {"type": "string"}},
+        "unresolved": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

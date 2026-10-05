@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/richness_report.schema.json",
+  "title": "RichnessReport",
+  "description": "A non-composite T0 quadrant-two measurement panel for one immutable corpus snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document_type",
+    "schema_version",
+    "report_id",
+    "snapshot_id",
+    "dataset_version",
+    "config_hash",
+    "generated_at",
+    "metrics",
+    "violations",
+    "ratchet_comparison"
+  ],
+  "properties": {
+    "document_type": {
+      "const": "richness_report"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "report_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "snapshot_id": {
+      "$ref": "#/$defs/non_blank"
+    },
+    "dataset_version": {
+      "$ref": "#/$defs/non_blank"
+    },
+    "config_hash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "generated_at": {
+      "$ref": "#/$defs/date_time"
+    },
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/richness_metric"
+      }
+    },
+    "violations": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/invariant_violation"
+      }
+    },
+    "ratchet_comparison": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/ratchet_comparison"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "non_blank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "\\S"
+    },
+    "date_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "metric_name": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/non_blank"
+        },
+        {
+          "not": {
+            "enum": [
+              "composite",
+              "composite_score",
+              "score",
+              "grade"
+            ]
+          }
+        }
+      ]
+    },
+    "richness_metric": {
+      "title": "RichnessMetric",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value",
+        "unit",
+        "tier",
+        "quadrant",
+        "dimensions"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/metric_name"
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/non_blank"
+        },
+        "tier": {
+          "const": "T0"
+        },
+        "quadrant": {
+          "const": "②"
+        },
+        "dimensions": {
+          "type": "object",
+          "maxProperties": 100,
+          "additionalProperties": {
+            "$ref": "#/$defs/non_blank"
+          }
+        }
+      }
+    },
+    "invariant_violation": {
+      "title": "RichnessInvariantViolation",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "invariant_id",
+        "count",
+        "references"
+      ],
+      "properties": {
+        "invariant_id": {
+          "type": "string",
+          "pattern": "^INV-[0-9]{3}$"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "references": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/non_blank"
+          }
+        }
+      }
+    },
+    "ratchet_change": {
+      "title": "RichnessRatchetChange",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric_name",
+        "direction"
+      ],
+      "properties": {
+        "metric_name": {
+          "$ref": "#/$defs/metric_name"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "higher",
+            "lower",
+            "equal",
+            "not_comparable"
+          ]
+        }
+      }
+    },
+    "ratchet_comparison": {
+      "title": "RichnessRatchetComparison",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prior_report_id",
+        "changes"
+      ],
+      "properties": {
+        "prior_report_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "changes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/ratchet_change"
+          }
+        }
+      }
+    }
+  }
+}

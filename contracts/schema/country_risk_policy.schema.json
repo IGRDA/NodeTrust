@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/country_risk_policy.schema.json",
+  "title": "CountryRiskPolicy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision",
+    "ratings"
+  ],
+  "properties": {
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "created_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "ratings": {
+      "type": "array",
+      "maxItems": 249,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "country_code",
+          "level",
+          "reason"
+        ],
+        "properties": {
+          "country_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "yellow",
+              "red",
+              "unrated"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      }
+    }
+  }
+}

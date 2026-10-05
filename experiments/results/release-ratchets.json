@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0.0",
+  "observed_at": "2026-09-10",
+  "code_commit": "ad55f4efae89e7218562ab590337832f6b5f9ac1",
+  "decision": {
+    "rule": "Only measured values initialize non-decreasing ratchets; unavailable metrics remain explicit nulls.",
+    "tradeoff": "This delays release-completeness claims until real corpora and recovery infrastructure exist, but prevents zero, pass/fail, or fixture-only values from posing as quality baselines."
+  },
+  "ratchets": [
+    {
+      "metric": "python_line_coverage",
+      "tier": "T0",
+      "quadrant": "②",
+      "status": "initialized",
+      "value": 92.7144683993444,
+      "unit": "percent",
+      "covered_lines": 51476,
+      "statements": 55521,
+      "source": "coverage.json from the full non-permission regression gate",
+      "rule": "Subsequent release candidates must not report a lower value under the same collection configuration."
+    },
+    {
+      "metric": "strict_typing",
+      "tier": "T0",
+      "quadrant": "②",
+      "status": "initialized",
+      "value": "pass",
+      "source_files": 348,
+      "source": "uv run --no-sync mypy --strict .",
+      "rule": "Any strict-type error blocks the release."
+    },
+    {
+      "metric": "lint",
+      "tier": "T0",
+      "quadrant": "②",
+      "status": "initialized",
+      "value": "pass",
+      "source": "uv run --no-sync ruff check .",
+      "rule": "Any lint violation blocks the release."
+    },
+    {
+      "metric": "security_boundary_suite",
+      "tier": "T0",
+      "quadrant": "②",
+      "status": "initialized",
+      "value": 307,
+      "unit": "passing_tests",
+      "source": "experiments/results/security-release-gate.md",
+      "rule": "All named boundary suites must pass; a skipped, failed, or removed gate blocks release."
+    },
+    {
+      "metric": "daily_increment_precision",
+      "tier": "T1",
+      "quadrant": "①",
+      "status": "not_initialized",
+      "value": null,
+      "reason": "No accepted CREATE/RETIRE proposal set has been joined to a synthetic knowable-change oracle."
+    },
+    {
+      "metric": "daily_increment_recall",
+      "tier": "T1",
+      "quadrant": "①",
+      "status": "not_initialized",
+      "value": null,
+      "reason": "No accepted CREATE/RETIRE proposal set has been joined to a synthetic knowable-change oracle."
+    },
+    {
+      "metric": "evidence_presence_rate",
+      "tier": "T0",
+      "quadrant": "②",
+      "status": "not_initialized",
+      "value": null,
+      "required_value": 1.0,
+      "reason": "No release-candidate accepted-fact corpus has been assembled for a metric observation."
+    },
+    {
+      "metric": "latency_distribution",
+      "tier": "T0",
+      "quadrant": "②",
+      "status": "not_initialized",
+      "value": null,
+      "reason": "No versioned load corpus or accepted capacity scenario has been run."
+    },
+    {
+      "metric": "accepted_capacity",
+      "tier": "T0",
+      "quadrant": "②",
+      "status": "not_initialized",
+      "value": null,
+      "reason": "No versioned load corpus or accepted capacity scenario has been run."
+    },
+    {
+      "metric": "recovery_duration",
+      "tier": "T0",
+      "quadrant": "②",
+      "status": "not_initialized",
+      "value": null,
+      "reason": "The configured destructive PostgreSQL, verified second medium, and replacement restore destination have not been exercised together."
+    }
+  ]
+}

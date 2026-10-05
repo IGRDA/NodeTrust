@@ -1,0 +1,694 @@
+name: nodetrust
+
+x-python-service: &python-service
+  init: true
+  read_only: true
+  restart: unless-stopped
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:size=16m,mode=1777
+
+x-worker-service: &worker-service
+  <<: *python-service
+  build:
+    context: .
+    dockerfile: infra/containers/python-service/Dockerfile
+    target: worker-runtime
+  image: nodetrust/worker:ops-005
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - /opt/nodetrust/bin/worker-healthcheck.py
+    interval: 10s
+    timeout: 3s
+    retries: 5
+    start_period: 5s
+
+x-api-healthcheck: &api-healthcheck
+  test:
+    - CMD
+    - python
+    - /opt/nodetrust/bin/healthcheck.py
+    - --port
+    - "8000"
+    - --path
+    - /readyz
+  interval: 10s
+  timeout: 3s
+  retries: 5
+  start_period: 5s
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg17
+    environment:
+      POSTGRES_DB: nodetrust
+      POSTGRES_USER: nodetrust_bootstrap
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
+    ports:
+      - target: 5432
+        published: "5432"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    networks:
+      postgres-data:
+        ipv4_address: 172.30.61.2
+    volumes:
+      - type: volume
+        source: postgres-data
+        target: /var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  database-migrations:
+    image: pgvector/pgvector:0.8.0-pg17
+    init: true
+    read_only: true
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: nodetrust
+      PGUSER: nodetrust_bootstrap
+      PGPASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
+    networks:
+      - postgres-data
+    configs:
+      - source: database_migration_entrypoint
+        target: /opt/nodetrust/infra/postgres/apply-migrations.sh
+        mode: 0555
+    volumes:
+      - type: bind
+        source: ./packages/storage/migrations/versions
+        target: /opt/nodetrust/migrations
+        read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - /bin/sh
+      - /opt/nodetrust/infra/postgres/apply-migrations.sh
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=4m,mode=1777
+
+  database-role-provisioner:
+    image: pgvector/pgvector:0.8.0-pg17
+    init: true
+    read_only: true
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: nodetrust
+      PGUSER: nodetrust_bootstrap
+      PGPASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
+    networks:
+      - postgres-data
+    configs:
+      - source: database_role_provisioner_entrypoint
+        target: /opt/nodetrust/infra/postgres/provision-runtime-roles.sh
+        mode: 0555
+    secrets:
+      - nodetrust_api_database_password
+      - nodetrust_planner_database_password
+      - nodetrust_committer_database_password
+      - nodetrust_projector_database_password
+    depends_on:
+      database-migrations:
+        condition: service_completed_successfully
+    command:
+      - /bin/sh
+      - /opt/nodetrust/infra/postgres/provision-runtime-roles.sh
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=4m,mode=1777
+
+  neo4j:
+    image: neo4j:5.26.12-community
+    environment:
+      NEO4J_AUTH: "${NEO4J_AUTH:?NEO4J_AUTH is required}"
+      NEO4J_server_default__listen__address: 0.0.0.0
+    ports:
+      - target: 7474
+        published: "7474"
+        host_ip: 127.0.0.1
+        protocol: tcp
+      - target: 7687
+        published: "7687"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    networks:
+      - graph-data
+    volumes:
+      - type: volume
+        source: neo4j-data
+        target: /data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - cypher-shell -a bolt://127.0.0.1:7687 -u "$${NEO4J_AUTH%%/*}" -p "$${NEO4J_AUTH#*/}" "RETURN 1" >/dev/null
+      interval: 15s
+      timeout: 8s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  langfuse:
+    image: langfuse/langfuse:3.110.0
+    depends_on: &langfuse-dependencies
+      langfuse-postgres: {condition: service_healthy}
+      langfuse-clickhouse: {condition: service_healthy}
+      langfuse-redis: {condition: service_healthy}
+      langfuse-minio: {condition: service_healthy}
+    environment: &langfuse-environment
+      DATABASE_URL: "postgresql://langfuse:${LANGFUSE_POSTGRES_PASSWORD:?Set a dedicated Langfuse database password}@langfuse-postgres:5432/langfuse"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_USER: langfuse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?Set a ClickHouse password}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: "6379"
+      REDIS_AUTH: ${LANGFUSE_REDIS_PASSWORD:?Set a Redis password}
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?Set an object storage password}
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      NEXTAUTH_SECRET: "${LANGFUSE_NEXTAUTH_SECRET:?LANGFUSE_NEXTAUTH_SECRET is required}"
+      SALT: "${LANGFUSE_SALT:?LANGFUSE_SALT is required}"
+      ENCRYPTION_KEY: "${LANGFUSE_ENCRYPTION_KEY:?LANGFUSE_ENCRYPTION_KEY is required}"
+      TELEMETRY_ENABLED: "false"
+    ports:
+      - target: 3000
+        published: "3000"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    networks:
+      - observability-egress
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/api/public/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  langfuse-worker:
+    image: langfuse/langfuse-worker:3.110.0
+    environment: *langfuse-environment
+    depends_on: *langfuse-dependencies
+    networks: [observability-egress]
+    restart: unless-stopped
+
+  langfuse-postgres:
+    image: postgres:17.6
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_DB: langfuse
+      POSTGRES_PASSWORD: ${LANGFUSE_POSTGRES_PASSWORD:?Set a dedicated Langfuse database password}
+    volumes: [langfuse-postgres:/var/lib/postgresql/data]
+    networks: [observability-egress]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U langfuse -d langfuse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:25.3.6.56
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: langfuse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?Set a ClickHouse password}
+    volumes: [langfuse-clickhouse:/var/lib/clickhouse]
+    networks: [observability-egress]
+    healthcheck:
+      test: [CMD, wget, --spider, --quiet, http://localhost:8123/ping]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  langfuse-redis:
+    image: redis:7.4.5-alpine
+    command: [redis-server, --requirepass, "${LANGFUSE_REDIS_PASSWORD:?Set a Redis password}"]
+    environment:
+      REDISCLI_AUTH: ${LANGFUSE_REDIS_PASSWORD:?Set a Redis password}
+    networks: [observability-egress]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  langfuse-minio:
+    image: cgr.dev/chainguard/minio@sha256:ad4a4c0a39ad7b71408124fe3df07b1b2e9d2959a369fac8754d2ef3311b5c20
+    entrypoint: /bin/sh
+    command: [-c, 'mkdir -p /data/langfuse && minio server --address ":9000" /data']
+    environment:
+      MINIO_ROOT_USER: langfuse
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_PASSWORD:?Set an object storage password}
+    volumes: [langfuse-minio:/data]
+    networks: [observability-egress]
+    healthcheck:
+      test: [CMD, mc, ready, local]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    <<: *python-service
+    build:
+      context: .
+      dockerfile: infra/containers/python-service/Dockerfile
+      target: api-runtime
+    image: nodetrust/api:ops-005
+    command:
+      - nodetrust-api
+    environment:
+      NODETRUST_ROLE: api
+      NODETRUST_API_HOST: 0.0.0.0
+      NODETRUST_API_PORT: "8000"
+      NODETRUST_MAILBOX_ROOT: /var/lib/nodetrust/mailboxes/research-task
+      NODETRUST_RETAINED_BLOB_ROOT: /var/lib/nodetrust/retained-blobs
+      NODETRUST_RUN_CONFIG_PATH: /opt/nodetrust/config/run-config.json
+      NODETRUST_RUN_CONFIG_HASH: "${NODETRUST_RUN_CONFIG_HASH:?NODETRUST_RUN_CONFIG_HASH is required}"
+    ports:
+      - target: 8000
+        published: "8000"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    networks:
+      - api-data
+      - postgres-data
+    secrets:
+      - nodetrust_api_database_password
+    volumes:
+      - type: bind
+        source: "${NODETRUST_RUN_CONFIG_FILE:?NODETRUST_RUN_CONFIG_FILE is required}"
+        target: /opt/nodetrust/config/run-config.json
+        read_only: true
+      - type: volume
+        source: research-task
+        target: /var/lib/nodetrust/mailboxes/research-task
+      - type: volume
+        source: retained-blobs
+        target: /var/lib/nodetrust/retained-blobs
+        read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      database-role-provisioner:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *api-healthcheck
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/containers/web/Dockerfile
+    image: nodetrust/web:ops-005
+    init: true
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    environment:
+      NODETRUST_API_ORIGIN: http://api:8000
+    ports:
+      - target: 5173
+        published: "5173"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    networks:
+      - api-data
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:5173/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  planner:
+    <<: *worker-service
+    command:
+      - nodetrust-planner
+    environment:
+      NODETRUST_WORKER_ROLE: planner
+      NODETRUST_WORKER_MODE: service
+      NODETRUST_WORKER_POLL_SECONDS: "${NODETRUST_WORKER_POLL_SECONDS:-1}"
+      NODETRUST_ENTITY_ID: "${NODETRUST_ENTITY_ID:-m1-synthetic-entity}"
+      NODETRUST_AS_OF: "${NODETRUST_AS_OF:-2026-06-01}"
+      NODETRUST_RESEARCH_TASK_MAILBOX_ROOT: /var/lib/nodetrust/mailboxes/research-task
+      NODETRUST_OPERATIONAL_CHECKPOINT_ROOT: /var/lib/nodetrust/operational/planner
+      NODETRUST_PLANNER_DATABASE_URL: "postgresql://nodetrust_planner:${NODETRUST_PLANNER_DATABASE_PASSWORD:?NODETRUST_PLANNER_DATABASE_PASSWORD is required}@postgres:5432/nodetrust"
+      NODETRUST_PLANNER_DATABASE_ROLE: nodetrust_planner_read_only
+      NODETRUST_RUN_CONFIG_PATH: /opt/nodetrust/config/run-config.json
+      NODETRUST_RUN_CONFIG_HASH: "${NODETRUST_RUN_CONFIG_HASH:?NODETRUST_RUN_CONFIG_HASH is required}"
+      NODETRUST_PLANNING_MODEL_ENDPOINT_ALLOWLIST: "${NODETRUST_PLANNING_MODEL_ENDPOINT_ALLOWLIST:-https://api.openai.com/v1}"
+      NODETRUST_PLANNER_API_KEY: "${NODETRUST_PLANNER_API_KEY:?NODETRUST_PLANNER_API_KEY is required}"
+    networks:
+      - postgres-data
+    volumes:
+      - type: volume
+        source: research-task
+        target: /var/lib/nodetrust/mailboxes/research-task
+      - type: volume
+        source: planner-operational-state
+        target: /var/lib/nodetrust/operational/planner
+      - type: bind
+        source: "${NODETRUST_RUN_CONFIG_FILE:?NODETRUST_RUN_CONFIG_FILE is required}"
+        target: /opt/nodetrust/config/run-config.json
+        read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      database-role-provisioner:
+        condition: service_completed_successfully
+
+  research-worker:
+    <<: *worker-service
+    command:
+      - nodetrust-research-worker
+    environment:
+      NODETRUST_WORKER_ROLE: research-worker
+      NODETRUST_WORKER_MODE: service
+      NODETRUST_WORKER_POLL_SECONDS: "${NODETRUST_WORKER_POLL_SECONDS:-1}"
+      NODETRUST_ENTITY_ID: "${NODETRUST_ENTITY_ID:-m1-synthetic-entity}"
+      NODETRUST_AS_OF: "${NODETRUST_AS_OF:-2026-06-01}"
+      NODETRUST_RESEARCH_TASK_MAILBOX_ROOT: /var/lib/nodetrust/mailboxes/research-task
+      NODETRUST_EVIDENCE_PACK_MAILBOX_ROOT: /var/lib/nodetrust/mailboxes/evidence-pack
+      NODETRUST_UNSIGNED_CLAIMSET_MAILBOX_ROOT: /var/lib/nodetrust/mailboxes/unsigned-claimset
+      NODETRUST_OPERATIONAL_CHECKPOINT_ROOT: /var/lib/nodetrust/operational/research-worker
+      NODETRUST_RETAINED_BLOB_ROOT: /var/lib/nodetrust/retained-blobs
+      NODETRUST_RUN_CONFIG_PATH: /opt/nodetrust/config/run-config.json
+      NODETRUST_RUN_CONFIG_HASH: "${NODETRUST_RUN_CONFIG_HASH:?NODETRUST_RUN_CONFIG_HASH is required}"
+      NODETRUST_SOURCE_ENDPOINT_ALLOWLIST: "${NODETRUST_SOURCE_ENDPOINT_ALLOWLIST:-https://api.gleif.org/api/v1}"
+      NODETRUST_SOURCE_ROUTES: "${NODETRUST_SOURCE_ROUTES:?NODETRUST_SOURCE_ROUTES is required}"
+      NODETRUST_EXTRACTION_MODEL_ENDPOINT_ALLOWLIST: "${NODETRUST_EXTRACTION_MODEL_ENDPOINT_ALLOWLIST:-https://api.mistral.ai/v1}"
+      NODETRUST_EXTRACTOR_API_KEY: "${NODETRUST_EXTRACTOR_API_KEY:?NODETRUST_EXTRACTOR_API_KEY is required}"
+    networks:
+      - source-egress
+    volumes:
+      - type: volume
+        source: research-task
+        target: /var/lib/nodetrust/mailboxes/research-task
+      - type: volume
+        source: evidence-pack
+        target: /var/lib/nodetrust/mailboxes/evidence-pack
+      - type: volume
+        source: unsigned-claimset
+        target: /var/lib/nodetrust/mailboxes/unsigned-claimset
+      - type: volume
+        source: retained-blobs
+        target: /var/lib/nodetrust/retained-blobs
+      - type: volume
+        source: research-worker-operational-state
+        target: /var/lib/nodetrust/operational/research-worker
+      - type: bind
+        source: "${NODETRUST_RUN_CONFIG_FILE:?NODETRUST_RUN_CONFIG_FILE is required}"
+        target: /opt/nodetrust/config/run-config.json
+        read_only: true
+
+  claimset-signer:
+    <<: *worker-service
+    command:
+      - nodetrust-claimset-signer
+    environment:
+      NODETRUST_WORKER_ROLE: claimset-signer
+      NODETRUST_WORKER_MODE: service
+      NODETRUST_WORKER_POLL_SECONDS: "${NODETRUST_WORKER_POLL_SECONDS:-1}"
+      NODETRUST_ENTITY_ID: "${NODETRUST_ENTITY_ID:-m1-synthetic-entity}"
+      NODETRUST_AS_OF: "${NODETRUST_AS_OF:-2026-06-01}"
+      NODETRUST_UNSIGNED_CLAIMSET_MAILBOX_ROOT: /var/lib/nodetrust/mailboxes/unsigned-claimset
+      NODETRUST_SIGNED_CLAIMSET_MAILBOX_ROOT: /var/lib/nodetrust/mailboxes/signed-claimset
+      NODETRUST_OPERATIONAL_CHECKPOINT_ROOT: /var/lib/nodetrust/operational/claimset-signer
+      NODETRUST_SIGNING_KEY_ID: "${NODETRUST_SIGNING_KEY_ID:-producer-signing-key-rfc8032-1}"
+      NODETRUST_SIGNING_KEY_PATH: /run/secrets/nodetrust_claimset_signing_key
+    network_mode: none
+    volumes:
+      - type: bind
+        source: "${NODETRUST_SIGNING_KEY_PATH:?NODETRUST_SIGNING_KEY_PATH is required}"
+        target: /run/secrets/nodetrust_claimset_signing_key
+        read_only: true
+      - type: volume
+        source: unsigned-claimset
+        target: /var/lib/nodetrust/mailboxes/unsigned-claimset
+      - type: volume
+        source: signed-claimset
+        target: /var/lib/nodetrust/mailboxes/signed-claimset
+      - type: volume
+        source: claimset-signer-operational-state
+        target: /var/lib/nodetrust/operational/claimset-signer
+
+  committer:
+    <<: *worker-service
+    command:
+      - nodetrust-committer
+    environment:
+      NODETRUST_WORKER_ROLE: committer
+      NODETRUST_WORKER_MODE: service
+      NODETRUST_WORKER_POLL_SECONDS: "${NODETRUST_WORKER_POLL_SECONDS:-1}"
+      NODETRUST_ENTITY_ID: "${NODETRUST_ENTITY_ID:-m1-synthetic-entity}"
+      NODETRUST_AS_OF: "${NODETRUST_AS_OF:-2026-06-01}"
+      NODETRUST_SIGNED_CLAIMSET_MAILBOX_ROOT: /var/lib/nodetrust/mailboxes/signed-claimset
+      NODETRUST_OPERATIONAL_CHECKPOINT_ROOT: /var/lib/nodetrust/operational/committer
+      NODETRUST_COMMITTER_DATABASE_URL: "postgresql://nodetrust_committer:${NODETRUST_COMMITTER_DATABASE_PASSWORD:?NODETRUST_COMMITTER_DATABASE_PASSWORD is required}@postgres:5432/nodetrust"
+      NODETRUST_RUN_CONFIG_PATH: /opt/nodetrust/config/run-config.json
+      NODETRUST_RUN_CONFIG_HASH: "${NODETRUST_RUN_CONFIG_HASH:?NODETRUST_RUN_CONFIG_HASH is required}"
+      NODETRUST_RESTRICTED_MODEL_PROXY_URL: http://model-egress-proxy:8080
+      HTTPS_PROXY: http://model-egress-proxy:8080
+      HTTP_PROXY: http://model-egress-proxy:8080
+      NO_PROXY: postgres,127.0.0.1,localhost
+      NODETRUST_JUDGE_API_KEY: "${NODETRUST_JUDGE_API_KEY:?NODETRUST_JUDGE_API_KEY is required}"
+      NODETRUST_JUDGE_MODEL_ENDPOINT_ALLOWLIST: "${NODETRUST_JUDGE_MODEL_ENDPOINT_ALLOWLIST:?NODETRUST_JUDGE_MODEL_ENDPOINT_ALLOWLIST is required}"
+    extra_hosts:
+      - "postgres=172.30.61.2"
+      - "model-egress-proxy=172.30.62.2"
+    networks:
+      postgres-data: {}
+      model-allowlist-egress: {}
+    volumes:
+      - type: bind
+        source: "${NODETRUST_RUN_CONFIG_FILE:?NODETRUST_RUN_CONFIG_FILE is required}"
+        target: /opt/nodetrust/config/run-config.json
+        read_only: true
+      - type: bind
+        source: ./infra/containers/committer/nsswitch.conf
+        target: /etc/nsswitch.conf
+        read_only: true
+      - type: volume
+        source: signed-claimset
+        target: /var/lib/nodetrust/mailboxes/signed-claimset
+      - type: volume
+        source: committer-operational-state
+        target: /var/lib/nodetrust/operational/committer
+    depends_on:
+      postgres:
+        condition: service_healthy
+      database-role-provisioner:
+        condition: service_completed_successfully
+      model-egress-proxy:
+        condition: service_healthy
+
+  projector:
+    <<: *worker-service
+    command:
+      - nodetrust-projector
+    environment:
+      NODETRUST_WORKER_ROLE: projector
+      NODETRUST_WORKER_MODE: service
+      NODETRUST_WORKER_POLL_SECONDS: "${NODETRUST_WORKER_POLL_SECONDS:-1}"
+      NODETRUST_ENTITY_ID: "${NODETRUST_ENTITY_ID:-m1-synthetic-entity}"
+      NODETRUST_AS_OF: "${NODETRUST_AS_OF:-2026-06-01}"
+      NODETRUST_OPERATIONAL_CHECKPOINT_ROOT: /var/lib/nodetrust/operational/projector
+      NODETRUST_PROJECTOR_DATABASE_URL: "postgresql://nodetrust_projector:${NODETRUST_PROJECTOR_DATABASE_PASSWORD:?NODETRUST_PROJECTOR_DATABASE_PASSWORD is required}@postgres:5432/nodetrust"
+      NODETRUST_GRAPH_ENDPOINT_ALLOWLIST: "${NODETRUST_GRAPH_ENDPOINT_ALLOWLIST:-bolt://neo4j:7687}"
+      NODETRUST_GRAPH_USERNAME: "${NODETRUST_GRAPH_USERNAME:-neo4j}"
+      NODETRUST_GRAPH_PASSWORD: "${NODETRUST_GRAPH_PASSWORD:?NODETRUST_GRAPH_PASSWORD is required}"
+    networks:
+      - postgres-data
+      - graph-data
+    volumes:
+      - type: volume
+        source: projector-operational-state
+        target: /var/lib/nodetrust/operational/projector
+    depends_on:
+      postgres:
+        condition: service_healthy
+      database-role-provisioner:
+        condition: service_completed_successfully
+      neo4j:
+        condition: service_healthy
+
+  replay:
+    build:
+      context: .
+      dockerfile: infra/containers/python-service/Dockerfile
+      target: replay-runtime
+    image: nodetrust/replay:inv-104
+    profiles:
+      - replay
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    command:
+      - nodetrust-replay-runtime
+    environment:
+      NODETRUST_REPLAY_CONFIG_ROOT: "${NODETRUST_REPLAY_CONFIG_ROOT:?NODETRUST_REPLAY_CONFIG_ROOT is required}"
+      NODETRUST_REPLAY_CONFIG_PATH: "${NODETRUST_REPLAY_CONFIG_PATH:?NODETRUST_REPLAY_CONFIG_PATH is required}"
+      NODETRUST_REPLAY_SCENARIO_ROOT: "${NODETRUST_REPLAY_SCENARIO_ROOT:?NODETRUST_REPLAY_SCENARIO_ROOT is required}"
+      NODETRUST_REPLAY_SCENARIO_PATH: "${NODETRUST_REPLAY_SCENARIO_PATH:?NODETRUST_REPLAY_SCENARIO_PATH is required}"
+      NODETRUST_REPLAY_RECORDINGS_ROOT: "${NODETRUST_REPLAY_RECORDINGS_ROOT:?NODETRUST_REPLAY_RECORDINGS_ROOT is required}"
+      NODETRUST_REPLAY_MAX_FILE_BYTES: "${NODETRUST_REPLAY_MAX_FILE_BYTES:?NODETRUST_REPLAY_MAX_FILE_BYTES is required}"
+    networks:
+      - replay-isolation
+    volumes:
+      - type: bind
+        source: "${NODETRUST_REPLAY_CONFIG_ROOT:?NODETRUST_REPLAY_CONFIG_ROOT is required}"
+        target: "${NODETRUST_REPLAY_CONFIG_ROOT:?NODETRUST_REPLAY_CONFIG_ROOT is required}"
+        read_only: true
+      - type: bind
+        source: "${NODETRUST_REPLAY_SCENARIO_ROOT:?NODETRUST_REPLAY_SCENARIO_ROOT is required}"
+        target: "${NODETRUST_REPLAY_SCENARIO_ROOT:?NODETRUST_REPLAY_SCENARIO_ROOT is required}"
+        read_only: true
+      - type: bind
+        source: "${NODETRUST_REPLAY_RECORDINGS_ROOT:?NODETRUST_REPLAY_RECORDINGS_ROOT is required}"
+        target: "${NODETRUST_REPLAY_RECORDINGS_ROOT:?NODETRUST_REPLAY_RECORDINGS_ROOT is required}"
+        read_only: true
+
+  model-egress-proxy:
+    build:
+      context: .
+      dockerfile: infra/containers/model-egress-proxy/Dockerfile
+    image: nodetrust/model-egress-proxy:ops-005
+    init: true
+    read_only: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    environment:
+      NODETRUST_MODEL_ENDPOINT_ALLOWLIST: "${NODETRUST_JUDGE_MODEL_ENDPOINT_ALLOWLIST:?NODETRUST_JUDGE_MODEL_ENDPOINT_ALLOWLIST is required}"
+    networks:
+      model-allowlist-egress:
+        ipv4_address: 172.30.62.2
+      model-upstream-egress: {}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - /opt/nodetrust/bin/proxy_healthcheck.py
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+networks:
+  postgres-data:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.61.0/24
+          ip_range: 172.30.61.128/25
+  graph-data:
+    internal: true
+  api-data:
+    internal: true
+  model-allowlist-egress:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.62.0/24
+          ip_range: 172.30.62.128/25
+  source-egress: {}
+  model-upstream-egress: {}
+  observability-egress: {}
+  replay-isolation:
+    internal: true
+
+configs:
+  database_migration_entrypoint:
+    file: ./infra/postgres/apply-migrations.sh
+  database_role_provisioner_entrypoint:
+    file: ./infra/postgres/provision-runtime-roles.sh
+
+secrets:
+  nodetrust_api_database_password:
+    file: "${NODETRUST_API_DATABASE_PASSWORD_FILE:?NODETRUST_API_DATABASE_PASSWORD_FILE is required}"
+  nodetrust_planner_database_password:
+    file: "${NODETRUST_PLANNER_DATABASE_PASSWORD_FILE:?NODETRUST_PLANNER_DATABASE_PASSWORD_FILE is required}"
+  nodetrust_committer_database_password:
+    file: "${NODETRUST_COMMITTER_DATABASE_PASSWORD_FILE:?NODETRUST_COMMITTER_DATABASE_PASSWORD_FILE is required}"
+  nodetrust_projector_database_password:
+    file: "${NODETRUST_PROJECTOR_DATABASE_PASSWORD_FILE:?NODETRUST_PROJECTOR_DATABASE_PASSWORD_FILE is required}"
+
+volumes:
+  langfuse-postgres:
+  langfuse-clickhouse:
+  langfuse-minio:
+  postgres-data: {}
+  neo4j-data: {}
+  research-task: {}
+  evidence-pack: {}
+  unsigned-claimset: {}
+  signed-claimset: {}
+  retained-blobs: {}
+  planner-operational-state: {}
+  research-worker-operational-state: {}
+  claimset-signer-operational-state: {}
+  committer-operational-state: {}
+  projector-operational-state: {}

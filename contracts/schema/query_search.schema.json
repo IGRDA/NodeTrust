@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/query_search.schema.json",
+  "title": "QuerySearch",
+  "description": "CTR-036. Closed boundary for an evidence-backed entity-name search. At 1.1.0 matches carry their CTR-001 kind and the result carries per-kind counts so the search rail can group without inventing a taxonomy (BEH-041).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document_type",
+    "schema_version"
+  ],
+  "properties": {
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "SEARCH_REQUEST",
+        "SEARCH_RESULT"
+      ]
+    },
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "query": {
+      "$ref": "#/$defs/nonblank"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "matched",
+        "no_match"
+      ]
+    },
+    "matches": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/search_match"
+      }
+    },
+    "kind_counts": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "Company",
+          "Person",
+          "Address",
+          "BankAccount",
+          "PhoneNumber",
+          "RegistrationId",
+          "RiskTopic",
+          "Jurisdiction",
+          "CompanyGroup"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "Per-kind match counts for grouped display. Keys are CTR-001 kinds."
+    }
+  },
+  "oneOf": [
+    {
+      "title": "SearchRequest",
+      "properties": {
+        "document_type": {
+          "const": "SEARCH_REQUEST"
+        }
+      },
+      "required": [
+        "query",
+        "as_of"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "outcome"
+            ]
+          },
+          {
+            "required": [
+              "matches"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "SearchMatched",
+      "properties": {
+        "document_type": {
+          "const": "SEARCH_RESULT"
+        },
+        "outcome": {
+          "const": "matched"
+        },
+        "matches": {
+          "minItems": 1
+        }
+      },
+      "required": [
+        "outcome",
+        "matches",
+        "kind_counts"
+      ]
+    },
+    {
+      "title": "SearchNoMatch",
+      "properties": {
+        "document_type": {
+          "const": "SEARCH_RESULT"
+        },
+        "outcome": {
+          "const": "no_match"
+        },
+        "matches": {
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "outcome",
+        "matches",
+        "kind_counts"
+      ]
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "nonblank": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "alias_type": {
+      "type": "string",
+      "enum": [
+        "legal_name",
+        "trade_name",
+        "former_name",
+        "abbreviation",
+        "transliteration",
+        "local_language"
+      ]
+    },
+    "search_match": {
+      "title": "QuerySearchMatch",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity_ref",
+        "label",
+        "alias_type",
+        "script",
+        "evidence_id",
+        "entity_type",
+        "identity_state",
+        "score",
+        "designation_status"
+      ],
+      "properties": {
+        "entity_ref": {
+          "$ref": "#/$defs/uuid"
+        },
+        "label": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "alias_type": {
+          "$ref": "#/$defs/alias_type"
+        },
+        "script": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "valid_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "valid_to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "evidence_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "Company",
+            "Person",
+            "Address",
+            "BankAccount",
+            "PhoneNumber",
+            "RegistrationId",
+            "RiskTopic",
+            "Jurisdiction",
+            "CompanyGroup"
+          ],
+          "description": "CTR-001. Drives the search rail's grouping."
+        },
+        "identity_state": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "jurisdiction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lei": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "designation_status": {
+          "type": "string",
+          "enum": [
+            "none",
+            "designated",
+            "unresolved_candidate"
+          ],
+          "description": "BEH-043. Shown in the rail so abstention is visible before a node is added."
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

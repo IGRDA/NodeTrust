@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/world_clock.schema.json",
+  "title": "WorldClock",
+  "description": "CTR-028. Explicit injected time state for live, replay, and synthetic execution. Runtime consumers must fail closed instead of consulting the ambient wall clock.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mode",
+    "as_of",
+    "seed",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "live",
+        "replay",
+        "synthetic"
+      ]
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+      "description": "Timezone-aware RFC 3339 instant supplied by the WorldClock."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807,
+      "description": "Explicit unsigned 63-bit seed for deterministic ordering and randomness."
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "kind",
+        "reference",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "injected",
+            "recording",
+            "scenario"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "live"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "properties": {
+              "kind": {
+                "const": "injected"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "replay"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "properties": {
+              "kind": {
+                "const": "recording"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "synthetic"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "properties": {
+              "kind": {
+                "const": "scenario"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "no-wall-clock-fallback",
+      "operation": "require_injected_world_clock",
+      "mode": "/mode",
+      "as_of": "/as_of",
+      "seed": "/seed",
+      "provenance": "/provenance",
+      "on_missing": "error"
+    },
+    {
+      "id": "mode-provenance",
+      "operation": "mode_matches_provenance",
+      "mode": "/mode",
+      "provenance_kind": "/provenance/kind",
+      "mapping": {
+        "live": "injected",
+        "replay": "recording",
+        "synthetic": "scenario"
+      }
+    }
+  ]
+}

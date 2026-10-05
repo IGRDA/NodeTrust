@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/research_task.schema.json",
+  "title": "ResearchTask",
+  "description": "CTR-008. Research port input. Bounded and SPECIFIC. 'Research company X completely' is not a task. See ARC-002.",
+  "type": "object",
+  "required": ["task_id", "question", "as_of", "allowed_sources", "budget", "run_id"],
+  "additionalProperties": false,
+  "properties": {
+    "task_id":   { "type": "string", "format": "uuid" },
+    "question":  { "type": "string", "minLength": 20,
+                   "description": "A specific, answerable question. e.g. 'The group CEO role for E has not been verified within its 7-day target; check the official leadership page and announcements since 2026-03-01.'" },
+    "entity_id": { "type": ["string", "null"], "format": "uuid" },
+    "predicate_scope": { "type": "array", "items": { "type": "string" } },
+    "as_of":     { "type": "string", "format": "date",
+                   "description": "The WorldClock gate. Adapters must refuse documents published after this." },
+    "allowed_sources": { "type": "array", "items": { "type": "string" }, "minItems": 1,
+                   "description": "ADR-0021: 'opensanctions' can never appear here. Government primaries can." },
+    "freshness_target_days": { "type": ["integer", "null"] },
+    "reason":    { "type": "string", "enum": ["overdue", "detected_change", "gap", "contradiction", "identity_ambiguity", "targeted_followup"] },
+    "budget": {
+      "type": "object",
+      "required": ["max_tokens_in", "max_tokens_out", "max_cost_usd", "max_tool_calls", "max_wall_seconds"],
+      "properties": {
+        "max_tokens_in":    { "type": "integer", "minimum": 1 },
+        "max_tokens_out":   { "type": "integer", "minimum": 1 },
+        "max_cost_usd":     { "type": "number", "minimum": 0 },
+        "max_tool_calls":   { "type": "integer", "minimum": 1 },
+        "max_wall_seconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "run_id": { "type": "string", "format": "uuid" },
+    "seed":   { "type": ["integer", "null"], "description": "Required in deterministic mode (INV-080)." }
+  }
+}

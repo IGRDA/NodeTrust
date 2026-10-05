@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/research_gap_plan.schema.json",
+  "title": "ResearchGapPlan",
+  "description": "Bounded discovery plan for missing evidence; never an adjudication or database decision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["queries", "source_urls"],
+  "properties": {
+    "queries": {"type": "array", "maxItems": 4, "items": {"type": "string", "minLength": 3, "maxLength": 240}},
+    "source_urls": {"type": "array", "maxItems": 8, "items": {"type": "string", "maxLength": 2048}}
+  }
+}

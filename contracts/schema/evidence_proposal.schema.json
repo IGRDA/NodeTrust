@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/evidence_proposal.schema.json",
+  "title": "EvidenceSpanProposal",
+  "description": "CTR-006. Closed Producer proposal for an exact span and its Source-port and extraction provenance. It contains no adjudication outcome.",
+  "type": "object",
+  "required": [
+    "evidence_id",
+    "document_version_id",
+    "source_id",
+    "start_offset",
+    "end_offset",
+    "offset_coordinate_system",
+    "offset_interval",
+    "quoted_text",
+    "retrieval_context",
+    "fetched_at",
+    "published_at",
+    "published_at_unknown_reason",
+    "extractor_provider",
+    "extractor_model",
+    "extractor_version",
+    "prompt_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "evidence_id": {
+      "description": "Deterministic UUIDv5 over the RFC 8785 identity projection declared below.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "readOnly": true
+    },
+    "document_version_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "start_offset": {
+      "description": "Inclusive Unicode code-point offset into the retained document text.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "end_offset": {
+      "description": "Exclusive Unicode code-point offset into the retained document text.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset_coordinate_system": {
+      "const": "unicode_code_point"
+    },
+    "offset_interval": {
+      "const": "half_open"
+    },
+    "quoted_text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "retrieval_context": {
+      "$ref": "https://nodetrust.local/schema/document_version.schema.json#/properties/retrieval_context"
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "published_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "published_at_unknown_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "\\S"
+    },
+    "extractor_provider": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S"
+    },
+    "extractor_model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    },
+    "extractor_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S"
+    },
+    "prompt_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "\\S"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "published_at"
+        ],
+        "properties": {
+          "published_at": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "published_at_unknown_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "published_at_unknown_reason": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "deterministic-evidence-id",
+      "operation": "uuid_v5_over_rfc8785_projection",
+      "target": "/evidence_id",
+      "namespace_uuid": "a22d1257-f6ed-59b3-90f9-87ebda1002da",
+      "namespace_name": "https://nodetrust.local/identity/evidence-span-proposal/v1",
+      "projection": [
+        "/document_version_id",
+        "/start_offset",
+        "/end_offset"
+      ],
+      "canonicalization": "RFC8785",
+      "encoding": "UTF-8",
+      "enforced_by": [
+        "producer",
+        "committer"
+      ]
+    },
+    {
+      "id": "unicode-half-open-offsets",
+      "operation": "bounded_half_open_range",
+      "start": "/start_offset",
+      "end": "/end_offset",
+      "coordinate_system": "unicode_code_point",
+      "interval": "half_open",
+      "lower_bound": 0,
+      "require_non_empty": true,
+      "upper_bound": {
+        "operation": "unicode_code_point_length",
+        "source": "referenced_document_text"
+      },
+      "enforced_by": [
+        "producer",
+        "committer"
+      ]
+    },
+    {
+      "id": "exact-surface-slice",
+      "operation": "exact_unicode_code_point_slice_match",
+      "document_text": "referenced_document_text",
+      "start": "/start_offset",
+      "end": "/end_offset",
+      "quoted_text": "/quoted_text",
+      "enforced_by": [
+        "producer",
+        "committer"
+      ]
+    },
+    {
+      "id": "document-version-provenance",
+      "operation": "values_equal_to_referenced_document_version",
+      "reference": "/document_version_id",
+      "pairs": [
+        {
+          "proposal": "/document_version_id",
+          "document_version": "/document_version_id"
+        },
+        {
+          "proposal": "/source_id",
+          "document_version": "/source_id"
+        },
+        {
+          "proposal": "/retrieval_context",
+          "document_version": "/retrieval_context"
+        },
+        {
+          "proposal": "/fetched_at",
+          "document_version": "/fetched_at"
+        },
+        {
+          "proposal": "/published_at",
+          "document_version": "/published_at"
+        },
+        {
+          "proposal": "/published_at_unknown_reason",
+          "document_version": "/published_at_unknown_reason"
+        }
+      ],
+      "enforced_by": [
+        "producer",
+        "committer"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[project]
+name = "nodetrust-cli"
+version = "0.1.0"
+description = "NodeTrust operator command-line interface"
+requires-python = "==3.12.13"
+dependencies = [
+  "nodetrust-contracts-codegen==0.1.0",
+  "nodetrust-evals==0.1.0",
+  "nodetrust-graph-projection==0.1.0",
+  "nodetrust-maintainer==0.1.0",
+  "nodetrust-models==0.1.0",
+  "nodetrust-observability==0.1.0",
+  "nodetrust-orchestration==0.1.0",
+  "nodetrust-resolution==0.1.0",
+  "nodetrust-simulation==0.1.0",
+  "nodetrust-sources==0.1.0",
+  "nodetrust-storage",
+  "typer==0.27.2",
+]
+
+[project.scripts]
+nodetrust = "nodetrust_cli.main:main"

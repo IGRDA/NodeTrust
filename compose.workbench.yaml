@@ -1,0 +1,12 @@
+name: nodetrust-workbench
+services:
+  search:
+    profiles: [search]
+    image: searxng/searxng@sha256:547fdc19b45510ea1c0bc65ffadab3fcdde1ab1efd7fe696602284ba54d795ca
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?Set a local SearXNG secret}
+    ports:
+      - "127.0.0.1:8088:8080"
+    volumes:
+      - ./infra/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    restart: unless-stopped

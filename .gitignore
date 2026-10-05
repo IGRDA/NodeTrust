@@ -1,0 +1,78 @@
+# macOS
+.DS_Store
+
+# Python (uv-managed)
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Local data — never committed
+# Content-addressed document bytes (ARC-004).
+blobs/
+*.db
+*.sqlite3
+.langfuse/
+.dev-secrets/
+env.secrets
+*.pem
+*.key
+*.p12
+
+# Secrets — see CON-006
+.env
+.env.*
+!.env.example
+!.env.dev.example
+
+# Run outputs
+# Local reports, screenshots and recordings can contain research data or credentials.
+experiments/results/*
+!experiments/results/.gitkeep
+!experiments/results/release-ratchets.json
+/docs/*-validation.md
+playwright-report/
+*.har
+*.dump
+*.sql.gz
+artifacts/
+traces/
+test-results/
+**/test-results/
+.playwright-cli/
+*.log
+.cache/
+.secrets/
+.coverage
+coverage.json
+htmlcov/
+
+# Local agent-tool state, not project configuration
+.claude
+.codex
+.agents
+
+
+# Never: a copy of the sealed evaluation repository (EVAL-004).
+# It lives at ../NodeTrust-eval-sealed and must not be copied into this tree.
+# Deliberately narrow — docs ABOUT the sealed repo (EVAL-007, ADR-0020) must stay tracked.
+/NodeTrust-eval-sealed/
+/eval-sealed/
+**/gold-labels/
+**/heldout/
+
+# Others
+.import_linter_cache
+traces/
+*.log
+.cache/
+.secrets/

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/mention.schema.json",
+  "title": "Mention",
+  "description": "A deterministic text span detected in an immutable document version. A mention records a candidate kind but makes no resolution or adjudication decision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mention_id",
+    "document_version_id",
+    "surface_text",
+    "start_offset",
+    "end_offset",
+    "offset_coordinate_system",
+    "offset_interval",
+    "language",
+    "script",
+    "candidate_entity_kind",
+    "detector",
+    "run_id"
+  ],
+  "properties": {
+    "mention_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "document_version_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "surface_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "\\S"
+    },
+    "start_offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "end_offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "offset_coordinate_system": {
+      "const": "unicode_code_point"
+    },
+    "offset_interval": {
+      "const": "half_open"
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(?:-(?:[A-Z][a-z]{3}|[A-Z]{2}|[0-9]{3}|[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*$"
+    },
+    "script": {
+      "type": "string",
+      "pattern": "^[A-Z][a-z]{3}$"
+    },
+    "candidate_entity_kind": {
+      "enum": [
+        "Company",
+        "Person",
+        "Address",
+        "BankAccount",
+        "PhoneNumber",
+        "RegistrationId",
+        "RiskTopic",
+        "Jurisdiction",
+        "CompanyGroup"
+      ]
+    },
+    "detector": {
+      "$ref": "#/$defs/detector"
+    },
+    "run_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "x-nodetrust-runtime-constraints": [
+    {
+      "id": "unicode-code-point-offset-bounds",
+      "enforced_by": "extraction-runtime",
+      "operation": "bounded-half-open-range",
+      "document_identity_pointer": "/document_version_id",
+      "start_pointer": "/start_offset",
+      "end_pointer": "/end_offset",
+      "coordinate_system_pointer": "/offset_coordinate_system",
+      "coordinate_system": "unicode_code_point",
+      "interval_pointer": "/offset_interval",
+      "interval": "half_open",
+      "rule": "0 <= start_offset < end_offset <= unicode_code_point_length(document_text)"
+    },
+    {
+      "id": "surface-slice-equality",
+      "enforced_by": "extraction-runtime",
+      "operation": "slice-equals",
+      "document_identity_pointer": "/document_version_id",
+      "surface_pointer": "/surface_text",
+      "start_pointer": "/start_offset",
+      "end_pointer": "/end_offset",
+      "coordinate_system": "unicode_code_point",
+      "interval": "half_open",
+      "rule": "surface_text == document_text[start_offset:end_offset]"
+    }
+  ],
+  "$defs": {
+    "detector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

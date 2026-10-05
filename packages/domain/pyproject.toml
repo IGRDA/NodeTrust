@@ -1,0 +1,8 @@
+[project]
+name = "nodetrust-domain"
+version = "0.1.0"
+description = "NodeTrust pure domain model"
+requires-python = "==3.12.13"
+dependencies = [
+  "icontract==2.7.3",
+]

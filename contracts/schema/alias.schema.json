@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodetrust.local/schema/alias.schema.json",
+  "title": "Alias",
+  "description": "CTR-002. A name string for an entity, tagged with script, language and provenance. See DOM-006.",
+  "type": "object",
+  "required": ["alias_id", "entity_id", "text", "script", "alias_type", "evidence_id"],
+  "additionalProperties": false,
+  "properties": {
+    "alias_id":    { "type": "string", "format": "uuid" },
+    "entity_id":   { "type": "string", "format": "uuid" },
+    "text":        { "type": "string", "minLength": 1 },
+    "script":      { "type": "string", "description": "ISO 15924, e.g. Latn, Cyrl, Hans, Arab." },
+    "language":    { "type": ["string", "null"], "description": "BCP-47." },
+    "translit_key":{ "type": ["string", "null"],
+                     "description": "Deterministic ICU transliteration. Used for candidate RETRIEVAL only; never decides identity (INV-053)." },
+    "translit_ruleset_version": { "type": ["string", "null"], "description": "Versioned, so match keys are reproducible across runs." },
+    "alias_type":  { "type": "string", "enum": ["legal_name", "trade_name", "former_name", "abbreviation", "transliteration", "local_language"] },
+    "valid_from":  { "type": ["string", "null"], "format": "date", "description": "A former name is an alias with a period, not a distinct entity." },
+    "valid_to":    { "type": ["string", "null"], "format": "date" },
+    "evidence_id": { "type": "string", "format": "uuid" }
+  }
+}
