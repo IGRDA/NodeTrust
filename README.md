@@ -9,9 +9,10 @@ run research, call paid models, or execute the historical population script.
 
 ## Two-minute walkthrough
 
-[![Watch the NodeTrust product walkthrough](docs/media/nodetrust-walkthrough.jpg)](docs/media/nodetrust-walkthrough.mp4)
+![Animated NodeTrust walkthrough: graph discovery, queries, research and Company Brain](docs/media/nodetrust-walkthrough.gif)
 
-[Watch the video](docs/media/nodetrust-walkthrough.mp4) · 1:56 · 1080p · 5 MB ·
+The short animated preview plays directly above. For the full walkthrough,
+[download the MP4](docs/media/nodetrust-walkthrough.mp4?raw=true) · 1:56 · 1080p · 5 MB ·
 [Caption transcript](docs/media/nodetrust-walkthrough.vtt)
 
 - **0:03** Discover Repsol’s leadership and transactions; filter and save the graph.
