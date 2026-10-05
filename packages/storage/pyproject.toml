@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "NodeTrust PostgreSQL persistence"
 requires-python = "==3.12.13"
 dependencies = [
-  "alembic==1.19.2",
+  "alembic==1.20.0",
   "google-cloud-storage==3.14.1",
   "nodetrust-domain==0.1.0",
   "nodetrust-orchestration",
